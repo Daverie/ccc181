@@ -6,9 +6,10 @@ then open http://127.0.0.1:5000
 """
 from datetime import datetime
 
-from flask import Flask, abort, redirect, render_template, request, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, url_for
 
 app = Flask(__name__)
+app.secret_key = "dev-only-change-me"  # Week 11 moves this into an environment variable
 
 # What the stall actually sells. "available" is the sold-out toggle.
 SERVICES = [
@@ -58,7 +59,12 @@ def inject_helpers():
 
 @app.route("/")
 def index():
-    return render_template("index.html", services=SERVICES, tickets=active_tickets())
+    return render_template("index.html")
+
+
+@app.route("/join")
+def join_form():
+    return render_template("join.html", services=SERVICES, tickets=active_tickets())
 
 
 @app.route("/order", methods=["POST"])
@@ -77,9 +83,9 @@ def place_order():
             items.append({"name": service["name"], "price": service["price"], "qty": min(qty, 20)})
 
     if not name or not items:
-        error = "Add your name and at least one item to place an order."
+        flash("Add your name and at least one item to place an order.", "danger")
         return render_template(
-            "index.html", services=SERVICES, tickets=active_tickets(), error=error
+            "join.html", services=SERVICES, tickets=active_tickets()
         ), 400
 
     ticket = {
@@ -92,6 +98,7 @@ def place_order():
     }
     _next_ticket_id += 1
     TICKETS.append(ticket)
+    flash(f"Order #{ticket['id']} placed. Keep this page open to see your status.", "success")
     return redirect(url_for("ticket", ticket_id=ticket["id"]))
 
 
@@ -105,7 +112,7 @@ def ticket(ticket_id):
 
 
 @app.route("/staff")
-def staff():
+def staff_dashboard():
     return render_template("staff.html", tickets=active_tickets(), services=SERVICES)
 
 
@@ -117,7 +124,7 @@ def advance(ticket_id):
     position = STATUSES.index(t["status"])
     if position < len(STATUSES) - 1:
         t["status"] = STATUSES[position + 1]
-    return redirect(url_for("staff"))
+    return redirect(url_for("staff_dashboard"))
 
 
 @app.route("/staff/service/<int:service_id>/toggle", methods=["POST"])
@@ -126,7 +133,7 @@ def toggle_service(service_id):
     if s is None:
         abort(404)
     s["available"] = not s["available"]
-    return redirect(url_for("staff"))
+    return redirect(url_for("staff_dashboard"))
 
 
 if __name__ == "__main__":

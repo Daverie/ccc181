@@ -6,8 +6,11 @@ SkewerQ is an order tracker for Mika's skewer stall at a weekend night market, w
 
 | URL | What you see |
 |---|---|
-| `/` | The menu (`SERVICES`), the order form, and the active queue |
+| `/` | A short welcome with a large **Order now** button |
+| `/join` | The menu (`SERVICES`), the order form, and the orders in line |
 | `/queue/<int:ticket_id>` | A customer's ticket with its `status`, people ahead, and an estimated wait. Refreshes every 5 seconds |
-| `/staff` | The kitchen view: oldest orders first, one-tap status button, sold-out toggles |
+| `/staff` | The staff dashboard (`staff_dashboard`): the kitchen view: oldest orders first, one-tap status button, sold-out toggles |
+
+Every page extends `templates/base.html`, a Bootstrap 5 layout with a navbar that collapses on a phone, a flash-message area and a footer (Bootstrap is loaded from a CDN, so you need an internet connection).
 
 Orders are stored in memory, so they reset whenever the server restarts.

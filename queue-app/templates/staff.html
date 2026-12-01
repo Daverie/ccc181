@@ -1,40 +1,44 @@
 {% extends "base.html" %}
 
-{% block title %}Kitchen · SkewerQ{% endblock %}
+{% block title %}Staff · SkewerQ{% endblock %}
 
 {% block content %}
-  <h2>Kitchen queue</h2>
-  <p>Oldest orders first. Tap the button to move an order to its next status.</p>
+  <h1 class="h3">Kitchen queue</h1>
+  <p class="text-body-secondary">Oldest orders first. Tap the button to move an order to its next status.</p>
 
-  <ul class="kitchen">
+  <ul class="list-unstyled kitchen">
     {% for t in tickets %}
-      <li class="kitchen-card">
-        <div>
-          <strong>#{{ t.id }} {{ t.name }}</strong>
-          <span class="status status-{{ t.status|replace(' ', '-') }}">{{ t.status }}</span>
-          <ul class="items">
+      <li class="card kitchen-card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <strong class="fs-5">#{{ t.id }} {{ t.name }}</strong>
+            <span class="status status-{{ t.status|replace(' ', '-') }}">{{ t.status }}</span>
+          </div>
+          <ul class="list-unstyled my-2">
             {% for i in t["items"] %}<li>{{ i.qty }} × {{ i.name }}</li>{% endfor %}
           </ul>
           {% if t.note %}<p class="note">Note: {{ t.note }}</p>{% endif %}
+          <form method="post" action="{{ url_for('advance', ticket_id=t.id) }}">
+            <button type="submit" class="btn btn-primary btn-lg w-100">
+              Mark #{{ t.id }} {{ STATUSES[STATUSES.index(t.status) + 1] }}
+            </button>
+          </form>
         </div>
-        <form method="post" action="{{ url_for('advance', ticket_id=t.id) }}">
-          <button type="submit">
-            Mark {{ STATUSES[STATUSES.index(t.status) + 1] }}
-          </button>
-        </form>
       </li>
     {% else %}
-      <li>No active orders. Time to restock the grill.</li>
+      <li class="alert alert-secondary">No active orders. Time to restock the grill.</li>
     {% endfor %}
   </ul>
 
-  <h2>Menu availability</h2>
-  <ul class="menu">
+  <h2 class="h5 mt-4">Menu availability</h2>
+  <ul class="list-group">
     {% for s in services %}
-      <li class="{{ 'soldout' if not s.available }}">
-        <span class="item-name">{{ s.name }}</span>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span class="{{ 'text-decoration-line-through text-body-secondary' if not s.available }}">{{ s.name }}</span>
         <form method="post" action="{{ url_for('toggle_service', service_id=s.id) }}">
-          <button type="submit" class="secondary">{{ 'Mark available' if not s.available else 'Mark sold out' }}</button>
+          <button type="submit" class="btn btn-outline-secondary btn-sm">
+            {{ 'Mark available' if not s.available else 'Mark sold out' }}
+          </button>
         </form>
       </li>
     {% endfor %}

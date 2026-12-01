@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Order · SkewerQ{% endblock %}
+
+{% block content %}
+  <h1 class="h3">What would you like?</h1>
+
+  <form method="post" action="{{ url_for('place_order') }}" class="order-form">
+    <ul class="list-group mb-3">
+      {% for s in services %}
+        <li class="list-group-item d-flex align-items-center justify-content-between gap-3">
+          <label for="qty_{{ s.id }}" class="flex-grow-1 mb-0 {{ 'text-decoration-line-through text-body-secondary' if not s.available }}">
+            {{ s.name }}
+            <span class="text-body-secondary small d-block">₱{{ s.price }} each</span>
+          </label>
+          {% if s.available %}
+            <input type="number" class="form-control qty" id="qty_{{ s.id }}" name="qty_{{ s.id }}"
+                   min="0" max="20" value="0" inputmode="numeric">
+          {% else %}
+            <span class="badge rounded-pill text-bg-danger">Sold out</span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    <div class="mb-3">
+      <label for="name" class="form-label fw-semibold">Your name</label>
+      <input type="text" class="form-control" id="name" name="name" maxlength="30" required>
+    </div>
+
+    <div class="mb-3">
+      <label for="note" class="form-label fw-semibold">Special requests (optional)</label>
+      <input type="text" class="form-control" id="note" name="note" maxlength="80"
+             placeholder="Extra spicy, no sauce">
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg w-100">Place order</button>
+  </form>
+
+  <h2 class="h5 mt-5">Orders in line</h2>
+  <ul class="list-group">
+    {% for t in tickets %}
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <a href="{{ url_for('ticket', ticket_id=t.id) }}" class="fw-bold">#{{ t.id }}</a>
+        <span class="status status-{{ t.status|replace(' ', '-') }}">{{ t.status }}</span>
+      </li>
+    {% else %}
+      <li class="list-group-item">No orders yet. Be the first to order.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

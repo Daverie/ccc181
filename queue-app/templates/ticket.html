@@ -4,14 +4,14 @@
 
 {% block content %}
   {# main.js reloads this page every few seconds while the order is still active #}
-  <section class="ticket-page" data-refresh="{{ 'no' if ticket.status == 'picked up' else 'yes' }}">
-    <p class="ticket-number">#{{ ticket.id }}</p>
-    <h2>{{ ticket.name }}, your order is
+  <section class="ticket-page card p-4 mb-3" data-refresh="{{ 'no' if ticket.status == 'picked up' else 'yes' }}">
+    <p class="ticket-number mb-2">#{{ ticket.id }}</p>
+    <h1 class="h4">{{ ticket.name }}, your order is
       <span class="status status-{{ ticket.status|replace(' ', '-') }}">{{ ticket.status }}</span>
-    </h2>
+    </h1>
 
     {% if ticket.status == 'ready' %}
-      <p class="alert-ready">Ready! Come to the counter and show this page.</p>
+      <p class="alert alert-success fw-bold fs-5">READY! Show #{{ ticket.id }} at the counter.</p>
     {% elif ticket.status == 'picked up' %}
       <p>Enjoy your food. Thanks for ordering!</p>
     {% else %}
@@ -25,19 +25,20 @@
 
     <ol class="steps">
       {% for s in STATUSES %}
-        <li class="{{ 'done' if STATUSES.index(s) <= STATUSES.index(ticket.status) }}">{{ s }}</li>
+        <li class="{{ 'done' if STATUSES.index(s) <= STATUSES.index(ticket.status) }}"
+            {% if s == ticket.status %}aria-current="step"{% endif %}>{{ s }}</li>
       {% endfor %}
     </ol>
 
-    <h3>Your items</h3>
-    <ul class="items">
+    <h2 class="h6">Your items</h2>
+    <ul class="list-unstyled items">
       {% for i in ticket["items"] %}
-        <li>{{ i.qty }} × {{ i.name }} <span class="price">₱{{ i.price * i.qty }}</span></li>
+        <li class="d-flex justify-content-between"><span>{{ i.qty }} × {{ i.name }}</span> <span>₱{{ i.price * i.qty }}</span></li>
       {% endfor %}
     </ul>
-    {% if ticket.note %}<p>Note: {{ ticket.note }}</p>{% endif %}
-    <p><strong>Total: ₱{{ ticket_total(ticket) }}</strong> (pay at the counter)</p>
+    {% if ticket.note %}<p class="mb-1">Note: {{ ticket.note }}</p>{% endif %}
+    <p class="fw-bold mb-0">Total: ₱{{ ticket_total(ticket) }} (pay at the counter)</p>
   </section>
 
-  <p><a href="{{ url_for('index') }}">&larr; Back to the menu</a></p>
+  <a href="{{ url_for('join_form') }}">&larr; Back to the menu</a>
 {% endblock %}
