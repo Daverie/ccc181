@@ -3,49 +3,79 @@
 {% block title %}Order · SkewerQ{% endblock %}
 
 {% block content %}
-  <h1 class="h3">What would you like?</h1>
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <h1 class="h3 mb-3">What would you like?</h1>
 
-  <form method="post" action="{{ url_for('place_order') }}" class="order-form">
-    <ul class="list-group mb-3">
-      {% for s in services %}
-        <li class="list-group-item d-flex align-items-center justify-content-between gap-3">
-          <label for="qty_{{ s.id }}" class="flex-grow-1 mb-0 {{ 'text-decoration-line-through text-body-secondary' if not s.available }}">
-            {{ s.name }}
-            <span class="text-body-secondary small d-block">₱{{ s.price }} each</span>
-          </label>
-          {% if s.available %}
-            <input type="number" class="form-control qty" id="qty_{{ s.id }}" name="qty_{{ s.id }}"
-                   min="0" max="20" value="0" inputmode="numeric">
-          {% else %}
-            <span class="badge rounded-pill text-bg-danger">Sold out</span>
-          {% endif %}
+    <form method="post" action="{{ url_for('join') }}" novalidate id="join-form">
+
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6 fw-semibold">Menu</legend>
+        {% if errors and errors['items'] %}
+          <div id="items-error" class="text-danger small mb-2" role="alert">{{ errors['items'] }}</div>
+        {% endif %}
+        <ul class="list-group">
+          {% for s in services %}
+            {% set key = 'qty_' ~ s.id %}
+            <li class="list-group-item">
+              <div class="d-flex align-items-center justify-content-between gap-3">
+                <label for="{{ key }}" class="flex-grow-1 mb-0 {{ 'text-decoration-line-through text-body-secondary' if not s.available }}">
+                  {{ s.name }}
+                  <span class="text-body-secondary small d-block">₱{{ s.price }} each</span>
+                </label>
+                {% if s.available %}
+                  <input type="number" id="{{ key }}" name="{{ key }}" min="0" max="20" inputmode="numeric"
+                         class="form-control qty {% if errors and errors[key] %}is-invalid{% endif %}"
+                         value="{{ form.get(key, 0) }}"
+                         {% if errors and errors[key] %}aria-describedby="{{ key }}-error"{% endif %}>
+                {% else %}
+                  <span class="badge rounded-pill text-bg-danger">Sold out</span>
+                {% endif %}
+              </div>
+              {% if errors and errors[key] %}
+                <div id="{{ key }}-error" class="text-danger small mt-1">{{ errors[key] }}</div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </fieldset>
+
+      <div class="mb-3">
+        <label for="name" class="form-label fw-semibold">Your name</label>
+        <input id="name" name="name" type="text" autocomplete="name" required maxlength="30"
+               class="form-control {% if errors and errors.name %}is-invalid{% endif %}"
+               value="{{ form.get('name', '') }}"
+               {% if errors and errors.name %}aria-describedby="name-error"{% endif %}>
+        {% if errors and errors.name %}
+          <div id="name-error" class="invalid-feedback">{{ errors.name }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mb-3">
+        <label for="note" class="form-label fw-semibold">Special requests (optional)</label>
+        <input id="note" name="note" type="text" maxlength="80" placeholder="Extra spicy, no sauce"
+               class="form-control {% if errors and errors.note %}is-invalid{% endif %}"
+               value="{{ form.get('note', '') }}"
+               {% if errors and errors.note %}aria-describedby="note-error"{% endif %}>
+        {% if errors and errors.note %}
+          <div id="note-error" class="invalid-feedback">{{ errors.note }}</div>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg w-100">Place order</button>
+    </form>
+
+    <h2 class="h5 mt-5">Orders in line</h2>
+    <ul class="list-group">
+      {% for t in tickets %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <a href="{{ url_for('ticket', ticket_id=t.id) }}" class="fw-bold">#{{ t.id }}</a>
+          <span class="status status-{{ t.status|replace(' ', '-') }}">{{ t.status }}</span>
         </li>
+      {% else %}
+        <li class="list-group-item">No orders yet. Be the first to order.</li>
       {% endfor %}
     </ul>
-
-    <div class="mb-3">
-      <label for="name" class="form-label fw-semibold">Your name</label>
-      <input type="text" class="form-control" id="name" name="name" maxlength="30" required>
-    </div>
-
-    <div class="mb-3">
-      <label for="note" class="form-label fw-semibold">Special requests (optional)</label>
-      <input type="text" class="form-control" id="note" name="note" maxlength="80"
-             placeholder="Extra spicy, no sauce">
-    </div>
-
-    <button type="submit" class="btn btn-primary btn-lg w-100">Place order</button>
-  </form>
-
-  <h2 class="h5 mt-5">Orders in line</h2>
-  <ul class="list-group">
-    {% for t in tickets %}
-      <li class="list-group-item d-flex justify-content-between align-items-center">
-        <a href="{{ url_for('ticket', ticket_id=t.id) }}" class="fw-bold">#{{ t.id }}</a>
-        <span class="status status-{{ t.status|replace(' ', '-') }}">{{ t.status }}</span>
-      </li>
-    {% else %}
-      <li class="list-group-item">No orders yet. Be the first to order.</li>
-    {% endfor %}
-  </ul>
+  </div>
+</div>
 {% endblock %}

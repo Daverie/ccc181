@@ -7,7 +7,8 @@ SkewerQ is an order tracker for Mika's skewer stall at a weekend night market, w
 | URL | What you see |
 |---|---|
 | `/` | A short welcome with a large **Order now** button |
-| `/join` | The menu (`SERVICES`), the order form, and the orders in line |
+| `GET /join` | The order form (`join_form`): menu quantities, name, special requests, and the orders in line |
+| `POST /join` | Validates the form on the server (`join`). Shows errors with a 400, or redirects to the order page |
 | `/queue/<int:ticket_id>` | A customer's ticket with its `status`, people ahead, and an estimated wait. Refreshes every 5 seconds |
 | `/staff` | The staff dashboard (`staff_dashboard`): the kitchen view: oldest orders first, one-tap status button, sold-out toggles |
 

@@ -25,6 +25,7 @@ STATUSES = ["received", "preparing", "ready", "picked up"]
 # In-memory data for the MVP. A real app would load this from a database.
 TICKETS = []
 _next_ticket_id = 1
+MAX_QTY = 20
 
 
 def get_service(service_id):
@@ -62,32 +63,51 @@ def index():
     return render_template("index.html")
 
 
-@app.route("/join")
+@app.get("/join")
 def join_form():
-    return render_template("join.html", services=SERVICES, tickets=active_tickets())
+    return render_template("join.html", services=SERVICES, tickets=active_tickets(), form={}, errors={})
 
 
-@app.route("/order", methods=["POST"])
-def place_order():
-    global _next_ticket_id
+@app.post("/join")
+def join():
+    form = request.form
+    name = form.get("name", "").strip()
+    note = form.get("note", "").strip()
 
-    name = request.form.get("name", "").strip()
-    note = request.form.get("note", "").strip()
+    # Never trust form input: the server checks every field, even if the browser did too.
+    errors = {}
+    if not name:
+        errors["name"] = "Enter your name."
+    elif len(name) > 30:
+        errors["name"] = "Use 30 characters or fewer for your name."
+    if len(note) > 80:
+        errors["note"] = "Keep special requests to 80 characters or fewer."
+
     items = []
     for service in SERVICES:
+        key = f"qty_{service['id']}"
+        raw = form.get(key, "").strip() or "0"
         try:
-            qty = int(request.form.get(f"qty_{service['id']}", 0))
+            qty = int(raw)
         except ValueError:
-            qty = 0
-        if qty > 0 and service["available"]:
-            items.append({"name": service["name"], "price": service["price"], "qty": min(qty, 20)})
+            errors[key] = "Enter a whole number."
+            continue
+        if qty < 0 or qty > MAX_QTY:
+            errors[key] = f"Choose between 0 and {MAX_QTY}."
+        elif qty > 0 and not service["available"]:
+            errors[key] = f"{service['name']} is sold out."
+        elif qty > 0:
+            items.append({"name": service["name"], "price": service["price"], "qty": qty})
+    if not items and not any(k.startswith("qty_") for k in errors):
+        errors["items"] = "Choose at least one item."
 
-    if not name or not items:
-        flash("Add your name and at least one item to place an order.", "danger")
+    if errors:
+        flash("Please fix the highlighted fields.", "danger")
         return render_template(
-            "join.html", services=SERVICES, tickets=active_tickets()
+            "join.html", services=SERVICES, tickets=active_tickets(), form=form, errors=errors
         ), 400
 
+    global _next_ticket_id
     ticket = {
         "id": _next_ticket_id,
         "name": name,
@@ -98,7 +118,7 @@ def place_order():
     }
     _next_ticket_id += 1
     TICKETS.append(ticket)
-    flash(f"Order #{ticket['id']} placed. Keep this page open to see your status.", "success")
+    flash(f"You joined the line. Your order number is #{ticket['id']}.", "success")
     return redirect(url_for("ticket", ticket_id=ticket["id"]))
 
 
