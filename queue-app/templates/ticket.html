@@ -1,9 +1,43 @@
 {% extends "base.html" %}
 
-{% block title %}Ticket #{{ ticket_id }} · ClinicQ{% endblock %}
+{% block title %}Order #{{ ticket.id }} · SkewerQ{% endblock %}
 
 {% block content %}
-  <h2>Ticket #{{ ticket_id }}</h2>
-  <p>This page was built from the URL <code>/queue/{{ ticket_id }}</code>.</p>
-  <p><a href="{{ url_for('index') }}">&larr; Back to the queue</a></p>
+  {# main.js reloads this page every few seconds while the order is still active #}
+  <section class="ticket-page" data-refresh="{{ 'no' if ticket.status == 'picked up' else 'yes' }}">
+    <p class="ticket-number">#{{ ticket.id }}</p>
+    <h2>{{ ticket.name }}, your order is
+      <span class="status status-{{ ticket.status|replace(' ', '-') }}">{{ ticket.status }}</span>
+    </h2>
+
+    {% if ticket.status == 'ready' %}
+      <p class="alert-ready">Ready! Come to the counter and show this page.</p>
+    {% elif ticket.status == 'picked up' %}
+      <p>Enjoy your food. Thanks for ordering!</p>
+    {% else %}
+      <p>
+        {% if ahead == 0 %}You're next up.
+        {% elif ahead == 1 %}1 order is ahead of you.
+        {% else %}{{ ahead }} orders are ahead of you.{% endif %}
+        Estimated wait: about {{ (ahead + 1) * 4 }} minutes.
+      </p>
+    {% endif %}
+
+    <ol class="steps">
+      {% for s in STATUSES %}
+        <li class="{{ 'done' if STATUSES.index(s) <= STATUSES.index(ticket.status) }}">{{ s }}</li>
+      {% endfor %}
+    </ol>
+
+    <h3>Your items</h3>
+    <ul class="items">
+      {% for i in ticket["items"] %}
+        <li>{{ i.qty }} × {{ i.name }} <span class="price">₱{{ i.price * i.qty }}</span></li>
+      {% endfor %}
+    </ul>
+    {% if ticket.note %}<p>Note: {{ ticket.note }}</p>{% endif %}
+    <p><strong>Total: ₱{{ ticket_total(ticket) }}</strong> (pay at the counter)</p>
+  </section>
+
+  <p><a href="{{ url_for('index') }}">&larr; Back to the menu</a></p>
 {% endblock %}

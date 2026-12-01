@@ -3,21 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}ClinicQ{% endblock %}</title>
+  <title>{% block title %}SkewerQ{% endblock %}</title>
   {# Link static files with url_for instead of hard-coding paths #}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <header>
-    <h1><a href="{{ url_for('index') }}">ClinicQ</a></h1>
-    <p class="tagline">CCC181 · Git, GitHub &amp; Flask foundations</p>
+    <h1><a href="{{ url_for('index') }}">SkewerQ</a></h1>
+    <p class="tagline">Order, then watch your skewers come off the grill.</p>
+    <nav>
+      <a href="{{ url_for('index') }}">Order</a>
+      <a href="{{ url_for('staff') }}">Kitchen</a>
+    </nav>
   </header>
 
   <main>
     {% block content %}{% endblock %}
   </main>
 
-  <footer>Built with Flask and Jinja2</footer>
+  <footer>Mika's Skewers, Night Market stall 14</footer>
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

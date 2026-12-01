@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Kitchen · SkewerQ{% endblock %}
+
+{% block content %}
+  <h2>Kitchen queue</h2>
+  <p>Oldest orders first. Tap the button to move an order to its next status.</p>
+
+  <ul class="kitchen">
+    {% for t in tickets %}
+      <li class="kitchen-card">
+        <div>
+          <strong>#{{ t.id }} {{ t.name }}</strong>
+          <span class="status status-{{ t.status|replace(' ', '-') }}">{{ t.status }}</span>
+          <ul class="items">
+            {% for i in t["items"] %}<li>{{ i.qty }} × {{ i.name }}</li>{% endfor %}
+          </ul>
+          {% if t.note %}<p class="note">Note: {{ t.note }}</p>{% endif %}
+        </div>
+        <form method="post" action="{{ url_for('advance', ticket_id=t.id) }}">
+          <button type="submit">
+            Mark {{ STATUSES[STATUSES.index(t.status) + 1] }}
+          </button>
+        </form>
+      </li>
+    {% else %}
+      <li>No active orders. Time to restock the grill.</li>
+    {% endfor %}
+  </ul>
+
+  <h2>Menu availability</h2>
+  <ul class="menu">
+    {% for s in services %}
+      <li class="{{ 'soldout' if not s.available }}">
+        <span class="item-name">{{ s.name }}</span>
+        <form method="post" action="{{ url_for('toggle_service', service_id=s.id) }}">
+          <button type="submit" class="secondary">{{ 'Mark available' if not s.available else 'Mark sold out' }}</button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+{% endblock %}
