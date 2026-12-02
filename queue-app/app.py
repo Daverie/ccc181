@@ -144,6 +144,15 @@ def ticket(ticket_id):
     return render_template("ticket.html", ticket=t, ahead=people_ahead(t))
 
 
+@app.get("/queue/<int:ticket_id>/status.json")
+def ticket_status(ticket_id):
+    t = get_ticket(ticket_id)
+    if t is None:
+        abort(404)
+    ahead = people_ahead(t)
+    return {"status": t["status"], "ahead": ahead, "wait_minutes": (ahead + 1) * 4}
+
+
 @app.post("/queue/<int:ticket_id>/leave")
 def leave(ticket_id):
     t = get_ticket(ticket_id)

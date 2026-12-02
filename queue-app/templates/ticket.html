@@ -5,9 +5,7 @@
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-12 col-md-8 col-lg-6">
-    {# main.js reloads this page every few seconds while the order is still active (Part 8 replaces this) #}
-    <section class="ticket-page card mb-3"
-             data-refresh="{{ 'no' if ticket.status in ('picked up', 'cancelled', 'no-show') else 'yes' }}">
+    <section class="ticket-page card mb-3">
       <div class="card-body p-4">
         <p class="text-body-secondary mb-0">Order number</p>
         <p class="display-1 fw-bold ticket-number mb-3">#{{ ticket.id }}</p>
@@ -17,34 +15,34 @@
         <div id="live-status" aria-live="polite">
           <p class="mb-2">
             Status:
-            <span class="badge fs-6 {{ STATUS_BADGE[ticket.status] }}">{{ ticket.status|capitalize }}</span>
+            <span id="status-badge" class="badge fs-6 {{ STATUS_BADGE[ticket.status] }}">{{ ticket.status|capitalize }}</span>
           </p>
 
-          {% if ticket.status == 'ready' %}
-            <p class="alert alert-success fw-bold fs-5 mb-3">READY! Show #{{ ticket.id }} at the counter.</p>
-          {% elif ticket.status == 'picked up' %}
-            <p class="fs-5 mb-3">Enjoy your food. Thanks for ordering!</p>
-          {% elif ticket.status == 'cancelled' %}
-            <p class="fs-5 mb-3">This order was cancelled.</p>
-          {% elif ticket.status == 'no-show' %}
-            <p class="fs-5 mb-3">This order was not collected. Ask at the counter if you are still here.</p>
-          {% else %}
-            <p class="fs-4 fw-semibold mb-1">
-              {% if ahead == 0 %}You're next!
-              {% elif ahead == 1 %}1 person ahead of you
-              {% else %}{{ ahead }} people ahead of you{% endif %}
-            </p>
-            <p class="text-body-secondary mb-3">Estimated wait: about {{ (ahead + 1) * 4 }} minutes.</p>
-          {% endif %}
+          <div id="status-message">
+            {% if ticket.status == 'ready' %}
+              <p class="alert alert-success fw-bold fs-5 mb-3">READY! Show #{{ ticket.id }} at the counter.</p>
+            {% elif ticket.status == 'picked up' %}
+              <p class="fs-5 mb-3">Enjoy your food. Thanks for ordering!</p>
+            {% elif ticket.status == 'cancelled' %}
+              <p class="fs-5 mb-3">This order was cancelled.</p>
+            {% elif ticket.status == 'no-show' %}
+              <p class="fs-5 mb-3">This order was not collected. Ask at the counter if you are still here.</p>
+            {% else %}
+              <p id="position-text" class="fs-4 fw-semibold mb-1">
+                {% if ahead == 0 %}You're next!
+                {% elif ahead == 1 %}1 person ahead of you
+                {% else %}{{ ahead }} people ahead of you{% endif %}
+              </p>
+              <p id="wait-text" class="text-body-secondary mb-3">Estimated wait: about {{ (ahead + 1) * 4 }} minutes.</p>
+            {% endif %}
+          </div>
 
-          {% if ticket.status in STATUSES %}
-            <ol class="steps">
-              {% for s in STATUSES %}
-                <li class="{{ 'done' if STATUSES.index(s) <= STATUSES.index(ticket.status) }}"
-                    {% if s == ticket.status %}aria-current="step"{% endif %}>{{ s }}</li>
-              {% endfor %}
-            </ol>
-          {% endif %}
+          <ol id="steps" class="steps" {% if ticket.status not in STATUSES %}hidden{% endif %}>
+            {% for s in STATUSES %}
+              <li data-step="{{ s }}" class="{{ 'done' if ticket.status in STATUSES and STATUSES.index(s) <= STATUSES.index(ticket.status) }}"
+                  {% if s == ticket.status %}aria-current="step"{% endif %}>{{ s }}</li>
+            {% endfor %}
+          </ol>
         </div>
 
         <h2 class="h6 mt-3">Your items</h2>
@@ -56,11 +54,11 @@
         {% if ticket.note %}<p class="mb-1">Note: {{ ticket.note }}</p>{% endif %}
         <p class="fw-bold mb-3">Total: ₱{{ ticket_total(ticket) }} (pay at the counter)</p>
 
-        <p class="text-body-secondary small mb-0">This page refreshes every 5 seconds.</p>
+        <p id="updated" class="text-body-secondary small mb-0">Updates automatically every 10 seconds.</p>
       </div>
 
       {% if ticket.status == 'received' %}
-        <div class="card-footer bg-transparent">
+        <div id="leave-box" class="card-footer bg-transparent">
           <form method="post" action="{{ url_for('leave', ticket_id=ticket.id) }}">
             <button type="submit" class="btn btn-outline-danger btn-sm">Leave the queue</button>
           </form>
@@ -71,4 +69,87 @@
     <a href="{{ url_for('join_form') }}">&larr; Back to the menu</a>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const statusUrl = "{{ url_for('ticket_status', ticket_id=ticket.id) }}";
+  const ticketId = {{ ticket.id }};
+  const STEPS = {{ STATUSES|tojson }};
+  const BADGES = {{ STATUS_BADGE|tojson }};
+  const FINAL = ["picked up", "cancelled", "no-show"];
+  let timer = null;
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function renderMessage(data) {
+    const box = document.getElementById("status-message");
+    box.replaceChildren();
+    if (data.status === "ready") {
+      box.append(el("p", "alert alert-success fw-bold fs-5 mb-3", "READY! Show #" + ticketId + " at the counter."));
+    } else if (data.status === "picked up") {
+      box.append(el("p", "fs-5 mb-3", "Enjoy your food. Thanks for ordering!"));
+    } else if (data.status === "cancelled") {
+      box.append(el("p", "fs-5 mb-3", "This order was cancelled."));
+    } else if (data.status === "no-show") {
+      box.append(el("p", "fs-5 mb-3", "This order was not collected. Ask at the counter if you are still here."));
+    } else {
+      let sentence;
+      if (data.ahead === 0) sentence = "You're next!";
+      else if (data.ahead === 1) sentence = "1 person ahead of you";
+      else sentence = data.ahead + " people ahead of you";
+      const position = el("p", "fs-4 fw-semibold mb-1", sentence);
+      position.id = "position-text";
+      const wait = el("p", "text-body-secondary mb-3", "Estimated wait: about " + data.wait_minutes + " minutes.");
+      wait.id = "wait-text";
+      box.append(position, wait);
+    }
+  }
+
+  function renderSteps(status) {
+    const list = document.getElementById("steps");
+    const index = STEPS.indexOf(status);
+    list.hidden = index === -1;
+    list.querySelectorAll("li").forEach((li, i) => {
+      li.classList.toggle("done", index !== -1 && i <= index);
+      if (li.dataset.step === status) li.setAttribute("aria-current", "step");
+      else li.removeAttribute("aria-current");
+    });
+  }
+
+  function setUpdated(text) {
+    document.getElementById("updated").textContent = text;
+  }
+
+  async function refreshStatus() {
+    try {
+      const res = await fetch(statusUrl, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+
+      const badge = document.getElementById("status-badge");
+      badge.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+      badge.className = "badge fs-6 " + (BADGES[data.status] || "text-bg-secondary");
+
+      renderMessage(data);
+      renderSteps(data.status);
+
+      const leave = document.getElementById("leave-box");
+      if (leave && data.status !== "received") leave.remove();
+
+      setUpdated("Updated " + new Date().toLocaleTimeString() + " · updates every 10 seconds");
+      if (FINAL.includes(data.status)) clearInterval(timer);
+    } catch (err) {
+      console.warn("Could not refresh status", err);
+      setUpdated("No connection. Showing the last update. Retrying every 10 seconds.");
+    }
+  }
+
+  timer = setInterval(refreshStatus, 10000);
+</script>
 {% endblock %}
