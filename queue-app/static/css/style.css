@@ -71,8 +71,9 @@
 .steps li.done { background: var(--night); color: var(--lantern); font-weight: 700; }
 
 /* Staff page */
-.kitchen-card { border-left: 6px solid var(--lantern); }
-.kitchen-card .note { color: var(--chili); font-weight: 700; border: 2px solid var(--chili); border-radius: 6px; padding: 0.4rem 0.6rem; }
+.staff-table .btn { min-height: 44px; font-weight: 600; }  /* big enough for wet hands */
+.order-note { color: var(--chili); font-weight: 700; border: 2px solid var(--chili); border-radius: 6px; padding: 0.2rem 0.5rem; display: inline-block; }
+.to-cook { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; }
 
 @media (max-width: 520px) {
   .steps { flex-wrap: wrap; }

@@ -21,7 +21,8 @@ SERVICES = [
 
 # The order every ticket moves through, one tap at a time.
 STATUSES = ["received", "preparing", "ready", "picked up"]
-CANCELLED = "cancelled"  # set when the customer leaves the line; not part of the flow above
+CANCELLED = "cancelled"  # set when the customer leaves the line, or staff cancel; not part of the flow above
+NO_SHOW = "no-show"      # ready, but nobody came to collect it
 
 # Bootstrap badge colour per status. The badge text always says the status too.
 STATUS_BADGE = {
@@ -30,6 +31,7 @@ STATUS_BADGE = {
     "ready": "text-bg-success",
     "picked up": "text-bg-dark",
     CANCELLED: "text-bg-danger",
+    NO_SHOW: "text-bg-danger",
 }
 
 # In-memory data for the MVP. A real app would load this from a database.
@@ -107,7 +109,7 @@ def join():
         elif qty > 0 and not service["available"]:
             errors[key] = f"{service['name']} is sold out."
         elif qty > 0:
-            items.append({"name": service["name"], "price": service["price"], "qty": qty})
+            items.append({"service_id": service["id"], "name": service["name"], "price": service["price"], "qty": qty})
     if not items and not any(k.startswith("qty_") for k in errors):
         errors["items"] = "Choose at least one item."
 
@@ -151,11 +153,11 @@ def leave(ticket_id):
         t["status"] = CANCELLED
         flash(f"Order #{t['id']} was cancelled. You have left the line.", "info")
         return redirect(url_for("index"))
-    if t["status"] == CANCELLED:
-        flash(f"Order #{t['id']} was already cancelled.", "info")
-        return redirect(url_for("index"))
-    flash(f"Order #{t['id']} is already being prepared. Ask at the counter if you need to change it.", "warning")
-    return redirect(url_for("ticket", ticket_id=t["id"]))
+    if t["status"] in ("preparing", "ready"):
+        flash(f"Order #{t['id']} is already being prepared. Ask at the counter if you need to change it.", "warning")
+        return redirect(url_for("ticket", ticket_id=t["id"]))
+    flash(f"Order #{t['id']} is no longer active.", "info")
+    return redirect(url_for("index"))
 
 
 @app.errorhandler(404)
@@ -163,22 +165,59 @@ def not_found(error):
     return render_template("404.html"), 404
 
 
-@app.route("/staff")
+# action name -> (statuses it may start from, status it sets)
+TRANSITIONS = {
+    "start": (("received",), "preparing"),
+    "ready": (("preparing",), "ready"),
+    "pickup": (("ready",), "picked up"),
+    "no-show": (("ready",), NO_SHOW),
+    "cancel": (("received", "preparing"), CANCELLED),
+}
+
+
+@app.get("/staff")
 def staff_dashboard():
-    return render_template("staff.html", tickets=active_tickets(), services=SERVICES)
+    service_id = request.args.get("service_id", type=int)
+    queue = active_tickets()  # oldest first, because TICKETS is in order of arrival
+    if service_id:
+        queue = [t for t in queue if any(i["service_id"] == service_id for i in t["items"])]
+
+    # ★ Still to cook: how many of each menu item are in orders not yet ready
+    to_cook = {s["id"]: 0 for s in SERVICES}
+    for t in TICKETS:
+        if t["status"] in ("received", "preparing"):
+            for i in t["items"]:
+                to_cook[i["service_id"]] += i["qty"]
+
+    waiting = sum(1 for t in TICKETS if t["status"] == "received")
+    return render_template("staff.html", queue=queue, services=SERVICES, selected=service_id,
+                           to_cook=to_cook, waiting=waiting)
 
 
-@app.route("/staff/<int:ticket_id>/advance", methods=["POST"])
-def advance(ticket_id):
+@app.post("/staff/start-next")
+def start_next():
+    nxt = next((t for t in TICKETS if t["status"] == "received"), None)
+    if nxt is None:
+        flash("No orders are waiting.", "info")
+    else:
+        nxt["status"] = "preparing"
+        flash(f"Order #{nxt['id']} ({nxt['name']}) is now preparing.", "info")
+    return redirect(url_for("staff_dashboard", service_id=request.form.get("service_id", type=int)))
+
+
+@app.post("/staff/tickets/<int:ticket_id>/<action>")
+def staff_action(ticket_id, action):
     t = get_ticket(ticket_id)
-    if t is None:
+    rule = TRANSITIONS.get(action)
+    if t is None or rule is None:
         abort(404)
-    if t["status"] not in STATUSES:
-        return redirect(url_for("staff_dashboard"))
-    position = STATUSES.index(t["status"])
-    if position < len(STATUSES) - 1:
-        t["status"] = STATUSES[position + 1]
-    return redirect(url_for("staff_dashboard"))
+    allowed, new_status = rule
+    if t["status"] not in allowed:
+        flash(f"Order #{ticket_id} is {t['status']}, so that action is not available.", "warning")
+    else:
+        t["status"] = new_status
+        flash(f"Order #{ticket_id} marked {new_status}.", "info")
+    return redirect(url_for("staff_dashboard", service_id=request.form.get("service_id", type=int)))
 
 
 @app.route("/staff/service/<int:service_id>/toggle", methods=["POST"])
@@ -187,7 +226,7 @@ def toggle_service(service_id):
     if s is None:
         abort(404)
     s["available"] = not s["available"]
-    return redirect(url_for("staff_dashboard"))
+    return redirect(url_for("staff_dashboard", service_id=request.form.get("service_id", type=int)))
 
 
 if __name__ == "__main__":

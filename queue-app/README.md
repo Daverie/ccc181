@@ -10,8 +10,12 @@ SkewerQ is an order tracker for Mika's skewer stall at a weekend night market, w
 | `GET /join` | The order form (`join_form`): menu quantities, name, special requests, and the orders in line |
 | `POST /join` | Validates the form on the server (`join`). Shows errors with a 400, or redirects to the order page |
 | `/queue/<int:ticket_id>` | A customer's ticket with its `status`, people ahead, and an estimated wait. Refreshes every 5 seconds |
-| `/staff` | The staff dashboard (`staff_dashboard`): the kitchen view: oldest orders first, one-tap status button, sold-out toggles |
+| `GET /staff` | The staff dashboard (`staff_dashboard`): active orders in a table, oldest first, with an item filter (`?service_id=`), a **★ Still to cook** count per menu item, and sold-out toggles |
+| `POST /staff/start-next` | Starts the oldest order that is still `received` |
+| `POST /staff/tickets/<id>/<action>` | `start`, `ready`, `pickup`, `no-show` or `cancel`. Only valid moves are accepted. Changes use POST, never links |
 
 Every page extends `templates/base.html`, a Bootstrap 5 layout with a navbar that collapses on a phone, a flash-message area and a footer (Bootstrap is loaded from a CDN, so you need an internet connection).
 
 Orders are stored in memory, so they reset whenever the server restarts.
+
+**Staff pages are open for now.** Anyone who knows `/staff` can use them. Staff login comes in a later week.

@@ -7,7 +7,7 @@
   <div class="col-12 col-md-8 col-lg-6">
     {# main.js reloads this page every few seconds while the order is still active (Part 8 replaces this) #}
     <section class="ticket-page card mb-3"
-             data-refresh="{{ 'no' if ticket.status in ('picked up', 'cancelled') else 'yes' }}">
+             data-refresh="{{ 'no' if ticket.status in ('picked up', 'cancelled', 'no-show') else 'yes' }}">
       <div class="card-body p-4">
         <p class="text-body-secondary mb-0">Order number</p>
         <p class="display-1 fw-bold ticket-number mb-3">#{{ ticket.id }}</p>
@@ -26,6 +26,8 @@
             <p class="fs-5 mb-3">Enjoy your food. Thanks for ordering!</p>
           {% elif ticket.status == 'cancelled' %}
             <p class="fs-5 mb-3">This order was cancelled.</p>
+          {% elif ticket.status == 'no-show' %}
+            <p class="fs-5 mb-3">This order was not collected. Ask at the counter if you are still here.</p>
           {% else %}
             <p class="fs-4 fw-semibold mb-1">
               {% if ahead == 0 %}You're next!
@@ -35,7 +37,7 @@
             <p class="text-body-secondary mb-3">Estimated wait: about {{ (ahead + 1) * 4 }} minutes.</p>
           {% endif %}
 
-          {% if ticket.status != 'cancelled' %}
+          {% if ticket.status in STATUSES %}
             <ol class="steps">
               {% for s in STATUSES %}
                 <li class="{{ 'done' if STATUSES.index(s) <= STATUSES.index(ticket.status) }}"
