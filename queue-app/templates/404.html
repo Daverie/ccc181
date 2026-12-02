@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Not found · SkewerQ{% endblock %}
+
+{% block content %}
+  <div class="text-center py-5">
+    <h1 class="display-5 fw-bold">Order not found</h1>
+    <p class="lead">We couldn't find that page or order number. Check the number on your phone, or place a new order.</p>
+    <a class="btn btn-primary btn-lg" href="{{ url_for('join_form') }}">Order now</a>
+  </div>
+{% endblock %}

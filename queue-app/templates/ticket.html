@@ -3,42 +3,70 @@
 {% block title %}Order #{{ ticket.id }} · SkewerQ{% endblock %}
 
 {% block content %}
-  {# main.js reloads this page every few seconds while the order is still active #}
-  <section class="ticket-page card p-4 mb-3" data-refresh="{{ 'no' if ticket.status == 'picked up' else 'yes' }}">
-    <p class="ticket-number mb-2">#{{ ticket.id }}</p>
-    <h1 class="h4">{{ ticket.name }}, your order is
-      <span class="status status-{{ ticket.status|replace(' ', '-') }}">{{ ticket.status }}</span>
-    </h1>
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    {# main.js reloads this page every few seconds while the order is still active (Part 8 replaces this) #}
+    <section class="ticket-page card mb-3"
+             data-refresh="{{ 'no' if ticket.status in ('picked up', 'cancelled') else 'yes' }}">
+      <div class="card-body p-4">
+        <p class="text-body-secondary mb-0">Order number</p>
+        <p class="display-1 fw-bold ticket-number mb-3">#{{ ticket.id }}</p>
 
-    {% if ticket.status == 'ready' %}
-      <p class="alert alert-success fw-bold fs-5">READY! Show #{{ ticket.id }} at the counter.</p>
-    {% elif ticket.status == 'picked up' %}
-      <p>Enjoy your food. Thanks for ordering!</p>
-    {% else %}
-      <p>
-        {% if ahead == 0 %}You're next up.
-        {% elif ahead == 1 %}1 order is ahead of you.
-        {% else %}{{ ahead }} orders are ahead of you.{% endif %}
-        Estimated wait: about {{ (ahead + 1) * 4 }} minutes.
-      </p>
-    {% endif %}
+        <h1 class="h5 mb-3">{{ ticket.name }}</h1>
 
-    <ol class="steps">
-      {% for s in STATUSES %}
-        <li class="{{ 'done' if STATUSES.index(s) <= STATUSES.index(ticket.status) }}"
-            {% if s == ticket.status %}aria-current="step"{% endif %}>{{ s }}</li>
-      {% endfor %}
-    </ol>
+        <div id="live-status" aria-live="polite">
+          <p class="mb-2">
+            Status:
+            <span class="badge fs-6 {{ STATUS_BADGE[ticket.status] }}">{{ ticket.status|capitalize }}</span>
+          </p>
 
-    <h2 class="h6">Your items</h2>
-    <ul class="list-unstyled items">
-      {% for i in ticket["items"] %}
-        <li class="d-flex justify-content-between"><span>{{ i.qty }} × {{ i.name }}</span> <span>₱{{ i.price * i.qty }}</span></li>
-      {% endfor %}
-    </ul>
-    {% if ticket.note %}<p class="mb-1">Note: {{ ticket.note }}</p>{% endif %}
-    <p class="fw-bold mb-0">Total: ₱{{ ticket_total(ticket) }} (pay at the counter)</p>
-  </section>
+          {% if ticket.status == 'ready' %}
+            <p class="alert alert-success fw-bold fs-5 mb-3">READY! Show #{{ ticket.id }} at the counter.</p>
+          {% elif ticket.status == 'picked up' %}
+            <p class="fs-5 mb-3">Enjoy your food. Thanks for ordering!</p>
+          {% elif ticket.status == 'cancelled' %}
+            <p class="fs-5 mb-3">This order was cancelled.</p>
+          {% else %}
+            <p class="fs-4 fw-semibold mb-1">
+              {% if ahead == 0 %}You're next!
+              {% elif ahead == 1 %}1 person ahead of you
+              {% else %}{{ ahead }} people ahead of you{% endif %}
+            </p>
+            <p class="text-body-secondary mb-3">Estimated wait: about {{ (ahead + 1) * 4 }} minutes.</p>
+          {% endif %}
 
-  <a href="{{ url_for('join_form') }}">&larr; Back to the menu</a>
+          {% if ticket.status != 'cancelled' %}
+            <ol class="steps">
+              {% for s in STATUSES %}
+                <li class="{{ 'done' if STATUSES.index(s) <= STATUSES.index(ticket.status) }}"
+                    {% if s == ticket.status %}aria-current="step"{% endif %}>{{ s }}</li>
+              {% endfor %}
+            </ol>
+          {% endif %}
+        </div>
+
+        <h2 class="h6 mt-3">Your items</h2>
+        <ul class="list-unstyled items">
+          {% for i in ticket["items"] %}
+            <li class="d-flex justify-content-between"><span>{{ i.qty }} × {{ i.name }}</span> <span>₱{{ i.price * i.qty }}</span></li>
+          {% endfor %}
+        </ul>
+        {% if ticket.note %}<p class="mb-1">Note: {{ ticket.note }}</p>{% endif %}
+        <p class="fw-bold mb-3">Total: ₱{{ ticket_total(ticket) }} (pay at the counter)</p>
+
+        <p class="text-body-secondary small mb-0">This page refreshes every 5 seconds.</p>
+      </div>
+
+      {% if ticket.status == 'received' %}
+        <div class="card-footer bg-transparent">
+          <form method="post" action="{{ url_for('leave', ticket_id=ticket.id) }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Leave the queue</button>
+          </form>
+        </div>
+      {% endif %}
+    </section>
+
+    <a href="{{ url_for('join_form') }}">&larr; Back to the menu</a>
+  </div>
+</div>
 {% endblock %}

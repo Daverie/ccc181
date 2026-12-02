@@ -21,6 +21,16 @@ SERVICES = [
 
 # The order every ticket moves through, one tap at a time.
 STATUSES = ["received", "preparing", "ready", "picked up"]
+CANCELLED = "cancelled"  # set when the customer leaves the line; not part of the flow above
+
+# Bootstrap badge colour per status. The badge text always says the status too.
+STATUS_BADGE = {
+    "received": "text-bg-secondary",
+    "preparing": "text-bg-warning",
+    "ready": "text-bg-success",
+    "picked up": "text-bg-dark",
+    CANCELLED: "text-bg-danger",
+}
 
 # In-memory data for the MVP. A real app would load this from a database.
 TICKETS = []
@@ -50,12 +60,12 @@ def people_ahead(ticket):
 
 
 def active_tickets():
-    return [t for t in TICKETS if t["status"] != "picked up"]
+    return [t for t in TICKETS if t["status"] in STATUSES[:-1]]
 
 
 @app.context_processor
 def inject_helpers():
-    return {"ticket_total": ticket_total, "STATUSES": STATUSES}
+    return {"ticket_total": ticket_total, "STATUSES": STATUSES, "STATUS_BADGE": STATUS_BADGE}
 
 
 @app.route("/")
@@ -122,13 +132,35 @@ def join():
     return redirect(url_for("ticket", ticket_id=ticket["id"]))
 
 
-@app.route("/queue/<int:ticket_id>")
+@app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     # <int:ticket_id> only matches numbers, so /queue/abc returns 404.
     t = get_ticket(ticket_id)
     if t is None:
         abort(404)
+    # One kitchen, so "ahead" means earlier orders that are still received or preparing.
     return render_template("ticket.html", ticket=t, ahead=people_ahead(t))
+
+
+@app.post("/queue/<int:ticket_id>/leave")
+def leave(ticket_id):
+    t = get_ticket(ticket_id)
+    if t is None:
+        abort(404)
+    if t["status"] == "received":
+        t["status"] = CANCELLED
+        flash(f"Order #{t['id']} was cancelled. You have left the line.", "info")
+        return redirect(url_for("index"))
+    if t["status"] == CANCELLED:
+        flash(f"Order #{t['id']} was already cancelled.", "info")
+        return redirect(url_for("index"))
+    flash(f"Order #{t['id']} is already being prepared. Ask at the counter if you need to change it.", "warning")
+    return redirect(url_for("ticket", ticket_id=t["id"]))
+
+
+@app.errorhandler(404)
+def not_found(error):
+    return render_template("404.html"), 404
 
 
 @app.route("/staff")
@@ -141,6 +173,8 @@ def advance(ticket_id):
     t = get_ticket(ticket_id)
     if t is None:
         abort(404)
+    if t["status"] not in STATUSES:
+        return redirect(url_for("staff_dashboard"))
     position = STATUSES.index(t["status"])
     if position < len(STATUSES) - 1:
         t["status"] = STATUSES[position + 1]
