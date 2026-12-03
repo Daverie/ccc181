@@ -40,6 +40,20 @@
   font-weight: 700;
 }
 
+/* Outline buttons: Bootstrap's grey is 4.1:1 on our page background, so use a darker one (7.7:1) */
+.btn-outline-secondary {
+  --bs-btn-color: #4A4866;
+  --bs-btn-border-color: #4A4866;
+  --bs-btn-hover-bg: #4A4866;
+  --bs-btn-hover-border-color: #4A4866;
+  --bs-btn-active-bg: #4A4866;
+  --bs-btn-active-border-color: #4A4866;
+}
+
+/* Touch targets: at least about 44 px high, including the small buttons */
+.btn, .form-control, .form-select { min-height: 44px; }
+.navbar .nav-link { min-height: 44px; display: flex; align-items: center; }
+
 .welcome-text { max-width: 36rem; }
 .qty { width: 5rem; }
 
@@ -65,7 +79,7 @@
   padding: 0.5rem 0.25rem;
   border-radius: 6px;
   background: var(--line);
-  color: var(--muted);
+  color: #4A4866;  /* 6.1:1 on the grey step background */
   font-size: 0.9rem;
 }
 .steps li.done { background: var(--night); color: var(--lantern); font-weight: 700; }
@@ -76,6 +90,9 @@
 .to-cook { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; }
 
 @media (max-width: 520px) {
-  .steps { flex-wrap: wrap; }
+  .steps { gap: 0.25rem; }
+  .steps li { font-size: 0.8rem; padding: 0.5rem 0.15rem; }
   .ticket-number { font-size: 3.5rem; }
 }
+
+main:focus { outline: none; }  /* main is only focused by the skip link */

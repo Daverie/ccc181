@@ -20,10 +20,21 @@ if (joinForm) {
   });
 }
 
-// Staff dashboard: reload every 5 seconds, unless someone is using the filter.
+// Staff dashboard: reload every 5 seconds, but never while a control has keyboard
+// focus. A reload would throw the focus back to the top of the page, and a keyboard
+// or screen-reader user would lose their place.
 if (document.querySelector(".kitchen")) {
   setInterval(() => {
-    if (document.activeElement && document.activeElement.tagName === "SELECT") return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
     window.location.reload();
   }, 5000);
+}
+
+// After a failed submit, move focus to the first problem so keyboard and
+// screen-reader users land on it instead of at the top of the page.
+const firstProblem = document.querySelector(".is-invalid") || document.getElementById("items-error");
+if (firstProblem) {
+  if (!firstProblem.matches("input, select, textarea, button")) firstProblem.setAttribute("tabindex", "-1");
+  firstProblem.focus();
 }

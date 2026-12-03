@@ -7,10 +7,9 @@
   <div class="col-12 col-md-8 col-lg-6">
     <section class="ticket-page card mb-3">
       <div class="card-body p-4">
-        <p class="text-body-secondary mb-0">Order number</p>
-        <p class="display-1 fw-bold ticket-number mb-3">#{{ ticket.id }}</p>
+        <h1 class="display-1 fw-bold ticket-number mb-2"><span class="visually-hidden">Order number </span>#{{ ticket.id }}</h1>
 
-        <h1 class="h5 mb-3">{{ ticket.name }}</h1>
+        <p class="h5 mb-3">{{ ticket.name }}</p>
 
         <div id="live-status" aria-live="polite">
           <p class="mb-2">
