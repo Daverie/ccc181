@@ -55,7 +55,10 @@
 .navbar .nav-link { min-height: 44px; display: flex; align-items: center; }
 
 .welcome-text { max-width: 36rem; }
-.qty { width: 5rem; }
+.qty-group { width: 11.5rem; flex-wrap: nowrap; }
+.qty-group .btn { min-width: 44px; font-size: 1.25rem; font-weight: 700; line-height: 1; }
+.qty { width: 3.5rem; flex: 0 0 3.5rem; -moz-appearance: textfield; }
+.qty::-webkit-outer-spin-button, .qty::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* Status pills */
 .status {

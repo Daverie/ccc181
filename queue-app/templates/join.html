@@ -24,10 +24,17 @@
                   <span class="text-body-secondary small d-block">₱{{ s.price }} each</span>
                 </label>
                 {% if s.available %}
-                  <input type="number" id="{{ key }}" name="{{ key }}" min="0" max="20" inputmode="numeric"
-                         class="form-control qty {% if errors and errors[key] %}is-invalid{% endif %}"
-                         value="{{ form.get(key, 0) }}"
-                         {% if errors and errors[key] %}aria-describedby="{{ key }}-error"{% endif %}>
+                  {# The number box still works without JavaScript. With it, the - and + buttons step the number. #}
+                  <div class="input-group qty-group">
+                    <button type="button" class="btn btn-outline-secondary qty-step" data-target="{{ key }}" data-step="-1"
+                            aria-label="One less {{ s.name }}">&minus;</button>
+                    <input type="number" id="{{ key }}" name="{{ key }}" min="0" max="20" inputmode="numeric"
+                           class="form-control qty text-center {% if errors and errors[key] %}is-invalid{% endif %}"
+                           value="{{ form.get(key, 0) }}" data-price="{{ s.price }}"
+                           {% if errors and errors[key] %}aria-describedby="{{ key }}-error"{% endif %}>
+                    <button type="button" class="btn btn-outline-secondary qty-step" data-target="{{ key }}" data-step="1"
+                            aria-label="One more {{ s.name }}">+</button>
+                  </div>
                 {% else %}
                   <span class="badge rounded-pill text-bg-danger">Sold out</span>
                 {% endif %}
@@ -60,6 +67,11 @@
         {% if errors and errors.note %}
           <div id="note-error" class="invalid-feedback">{{ errors.note }}</div>
         {% endif %}
+      </div>
+
+      <div id="order-summary" class="d-flex justify-content-between align-items-center rounded border bg-white px-3 py-2 mb-3" role="status">
+        <span id="order-count">Your order: 0 items</span>
+        <strong id="order-total">₱0</strong>
       </div>
 
       <button type="submit" class="btn btn-primary btn-lg w-100">Place order</button>
