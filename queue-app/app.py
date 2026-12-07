@@ -6,12 +6,13 @@ then open http://127.0.0.1:5000
 """
 import os
 from datetime import datetime
+from decimal import Decimal
 
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
 
-from models import db  # importing models also registers every table class with SQLAlchemy
+from models import MenuItem, db  # importing models also registers every table class with SQLAlchemy
 
 load_dotenv()
 
@@ -248,6 +249,17 @@ def toggle_service(service_id):
         abort(404)
     s["available"] = not s["available"]
     return redirect(url_for("staff_dashboard", service_id=request.form.get("service_id", type=int)))
+
+
+@app.cli.command("seed")
+def seed():
+    """Add the starting menu items if they are not there yet."""
+    for item in SERVICES:
+        exists = db.session.scalar(db.select(MenuItem).filter_by(name=item["name"]))
+        if exists is None:
+            db.session.add(MenuItem(name=item["name"], price=Decimal(item["price"]), is_available=item["available"]))
+    db.session.commit()
+    print("Menu items are ready.")
 
 
 if __name__ == "__main__":
