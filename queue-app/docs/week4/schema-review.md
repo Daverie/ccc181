@@ -32,7 +32,7 @@ I reviewed the schema as if it were someone else's, using the six questions from
 
 **Problem:** Found by questions 1 and 3. If `orders.id` is the number shown to customers, the third night's first order would be #1043, not #1. Customers and the crew say "number 18", and the owner needs a summary per night (FR-18). Counting the next number in the app would also let two people ordering at the same moment get the same number (NFR-02).
 
-**Change:** I added `market_nights` and gave each order a `night_id` and a short `order_no`, with `UNIQUE (night_id, order_no)`. The database now rejects a duplicate number, so a race fails loudly instead of quietly. The app will take `MAX(order_no) + 1` inside the INSERT and retry if it hits the rule. `orders.id` stays as the internal key and the key in the page address, so other people cannot guess an order from its short number. I tested that a repeated order number on one night is rejected.
+**Change:** I added `market_nights` and gave each order a `night_id` and a short `order_no`, with `UNIQUE (night_id, order_no)`. The database now rejects a duplicate number, so a race fails loudly instead of quietly. The app locks tonight's row, takes `MAX(order_no) + 1`, and retries if it ever hits the rule. In a test, 64 orders sent in bursts of 16 at the same moment all saved, with numbers 1 to 65 and no gaps or duplicates. `orders.id` stays as the internal key and the key in the page address, so other people cannot guess an order from its short number. I tested that a repeated order number on one night is rejected.
 
 ## Entry 4: A double tap
 

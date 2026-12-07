@@ -5,14 +5,17 @@ Run it with:
 then open http://127.0.0.1:5000
 """
 import os
-from datetime import datetime
+import uuid
+from datetime import date
 from decimal import Decimal
 
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
-from models import MenuItem, db  # importing models also registers every table class with SQLAlchemy
+from models import MarketNight, MenuItem, Order, OrderItem, db  # importing models also registers every table class
 
 load_dotenv()
 
@@ -23,14 +26,6 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
-
-# What the stall actually sells. "available" is the sold-out toggle.
-SERVICES = [
-    {"id": 1, "name": "Pork barbecue skewer", "price": 25, "available": True},
-    {"id": 2, "name": "Chicken inasal skewer", "price": 30, "available": True},
-    {"id": 3, "name": "Grilled squid skewer", "price": 45, "available": True},
-    {"id": 4, "name": "Calamansi iced tea", "price": 35, "available": True},
-]
 
 # The order every ticket moves through, one tap at a time.
 STATUSES = ["received", "preparing", "ready", "picked up"]
@@ -47,35 +42,50 @@ STATUS_BADGE = {
     NO_SHOW: "text-bg-danger",
 }
 
-# In-memory data for the MVP. A real app would load this from a database.
-TICKETS = []
-_next_ticket_id = 1
 MAX_QTY = 20
 
 
-def get_service(service_id):
-    return next((s for s in SERVICES if s["id"] == service_id), None)
+def all_menu_items():
+    """Every menu item, in menu order."""
+    return db.session.scalars(db.select(MenuItem).order_by(MenuItem.id)).all()
 
 
-def get_ticket(ticket_id):
-    return next((t for t in TICKETS if t["id"] == ticket_id), None)
+def active_orders():
+    """Tonight's orders that are not finished yet, oldest first."""
+    return db.session.scalars(
+        db.select(Order)
+        .join(MarketNight)
+        .where(MarketNight.night_date == date.today(), Order.status.in_(("received", "preparing", "ready")))
+        .order_by(Order.created_at, Order.id)
+    ).all()
+
+
+def get_or_create_night():
+    """Today's market night. The stall's local date decides which night an order belongs to."""
+    today = date.today()
+    night = db.session.scalar(db.select(MarketNight).filter_by(night_date=today))
+    if night is None:
+        db.session.add(MarketNight(night_date=today))
+        try:
+            db.session.commit()
+        except IntegrityError:  # another request created tonight a moment earlier
+            db.session.rollback()
+        night = db.session.scalar(db.select(MarketNight).filter_by(night_date=today))
+    return night
+
+
+def order_by_token(token):
+    return db.session.scalar(db.select(Order).filter_by(submit_token=token))
 
 
 def ticket_total(ticket):
     return sum(i["price"] * i["qty"] for i in ticket["items"])
 
 
-def people_ahead(ticket):
-    """Tickets made earlier that the kitchen has not finished yet."""
-    return sum(
-        1
-        for t in TICKETS
-        if t["id"] < ticket["id"] and t["status"] in ("received", "preparing")
-    )
-
-
-def active_tickets():
-    return [t for t in TICKETS if t["status"] in STATUSES[:-1]]
+@app.template_filter("peso")
+def peso(value):
+    value = Decimal(value)
+    return f"₱{value:,.0f}" if value == value.to_integral_value() else f"₱{value:,.2f}"
 
 
 @app.context_processor
@@ -90,7 +100,9 @@ def index():
 
 @app.get("/join")
 def join_form():
-    return render_template("join.html", services=SERVICES, tickets=active_tickets(), form={}, errors={})
+    # A fresh random token goes into the form. The same form sent twice has the same token.
+    return render_template("join.html", services=all_menu_items(), tickets=active_orders(),
+                           form={"submit_token": str(uuid.uuid4())}, errors={})
 
 
 @app.post("/join")
@@ -98,6 +110,20 @@ def join():
     form = request.form
     name = form.get("name", "").strip()
     note = form.get("note", "").strip()
+
+    try:
+        token = uuid.UUID(form.get("submit_token", ""))
+    except ValueError:
+        flash("This page has expired. Please fill in the form again.", "danger")
+        return redirect(url_for("join_form"))
+
+    # The same form sent twice (a double tap that got past the browser) must not make two orders.
+    existing = order_by_token(token)
+    if existing is not None:
+        flash(f"This order was already placed. Your order number is #{existing.order_no}.", "info")
+        return redirect(url_for("ticket", ticket_id=existing.id))
+
+    menu = all_menu_items()
 
     # Never trust form input: the server checks every field, even if the browser did too.
     errors = {}
@@ -108,9 +134,9 @@ def join():
     if len(note) > 80:
         errors["note"] = "Keep special requests to 80 characters or fewer."
 
-    items = []
-    for service in SERVICES:
-        key = f"qty_{service['id']}"
+    chosen = []  # (menu item, quantity)
+    for item in menu:
+        key = f"qty_{item.id}"
         raw = form.get(key, "").strip() or "0"
         try:
             qty = int(raw)
@@ -119,33 +145,52 @@ def join():
             continue
         if qty < 0 or qty > MAX_QTY:
             errors[key] = f"Choose between 0 and {MAX_QTY}."
-        elif qty > 0 and not service["available"]:
-            errors[key] = f"{service['name']} is sold out."
+        elif qty > 0 and not item.is_available:
+            errors[key] = f"{item.name} is sold out."
         elif qty > 0:
-            items.append({"service_id": service["id"], "name": service["name"], "price": service["price"], "qty": qty})
-    if not items and not any(k.startswith("qty_") for k in errors):
+            chosen.append((item, qty))
+    if not chosen and not any(k.startswith("qty_") for k in errors):
         errors["items"] = "Choose at least one item."
 
     if errors:
         flash("Please fix the highlighted fields.", "danger")
-        return render_template(
-            "join.html", services=SERVICES, tickets=active_tickets(), form=form, errors=errors
-        ), 400
+        return render_template("join.html", services=menu, tickets=active_orders(),
+                               form=form, errors=errors), 400
 
-    global _next_ticket_id
-    ticket = {
-        "id": _next_ticket_id,
-        "name": name,
-        "items": items,
-        "note": note,
-        "status": "received",
-        "created": datetime.now(),
-    }
-    _next_ticket_id += 1
-    TICKETS.append(ticket)
-    flash(f"You joined the line. Your order number is #{ticket['id']}.", "success")
-    return redirect(url_for("ticket", ticket_id=ticket["id"]))
+    # Take the next order number for tonight. Locking tonight's row makes customers who order at the
+    # same moment take their numbers one at a time. UNIQUE (night_id, order_no) is the safety net.
+    for _attempt in range(5):
+        night = get_or_create_night()
+        db.session.execute(db.select(MarketNight.id).where(MarketNight.id == night.id).with_for_update())
+        next_no = db.session.scalar(
+            db.select(func.coalesce(func.max(Order.order_no), 0) + 1).where(Order.night_id == night.id)
+        )
+        order = Order(night_id=night.id, order_no=next_no, customer_name=name, note=note or None, submit_token=token)
+        order.items = [OrderItem(menu_item_id=item.id, quantity=qty, unit_price=item.price) for item, qty in chosen]
+        db.session.add(order)
+        try:
+            db.session.commit()
+            break
+        except IntegrityError:
+            db.session.rollback()
+            existing = order_by_token(token)
+            if existing is not None:  # the same form arrived twice at the same moment
+                flash(f"This order was already placed. Your order number is #{existing.order_no}.", "info")
+                return redirect(url_for("ticket", ticket_id=existing.id))
+            # otherwise another customer took our number: loop and try the next one
+    else:
+        flash("Something went wrong saving your order. Please try again.", "danger")
+        return render_template("join.html", services=all_menu_items(), tickets=active_orders(),
+                               form=form, errors={}), 409
 
+    flash(f"You joined the line. Your order number is #{order.order_no}.", "success")
+    return redirect(url_for("ticket", ticket_id=order.id))
+
+
+# ---------------------------------------------------------------------------------------------
+# Parts 8 and 9 replace everything below this line. These routes still use the old in-memory
+# lists, which are gone, so they raise an error until they are rewritten.
+# ---------------------------------------------------------------------------------------------
 
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
@@ -251,13 +296,21 @@ def toggle_service(service_id):
     return redirect(url_for("staff_dashboard", service_id=request.form.get("service_id", type=int)))
 
 
+STARTING_MENU = [
+    ("Pork barbecue skewer", 25),
+    ("Chicken inasal skewer", 30),
+    ("Grilled squid skewer", 45),
+    ("Calamansi iced tea", 35),
+]
+
+
 @app.cli.command("seed")
 def seed():
     """Add the starting menu items if they are not there yet."""
-    for item in SERVICES:
-        exists = db.session.scalar(db.select(MenuItem).filter_by(name=item["name"]))
+    for name, price in STARTING_MENU:
+        exists = db.session.scalar(db.select(MenuItem).filter_by(name=name))
         if exists is None:
-            db.session.add(MenuItem(name=item["name"], price=Decimal(item["price"]), is_available=item["available"]))
+            db.session.add(MenuItem(name=name, price=Decimal(price)))
     db.session.commit()
     print("Menu items are ready.")
 
