@@ -19,3 +19,5 @@ Every page extends `templates/base.html`, a Bootstrap 5 layout with a navbar tha
 Orders are stored in memory, so they reset whenever the server restarts.
 
 **Staff pages are open for now.** Anyone who knows `/staff` can use them. Staff login comes in a later week.
+
+See [`docs/requirements.md`](docs/requirements.md) for the full list of requirements and their status.
