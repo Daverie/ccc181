@@ -21,3 +21,17 @@ Orders are stored in memory, so they reset whenever the server restarts.
 **Staff pages are open for now.** Anyone who knows `/staff` can use them. Staff login comes in a later week.
 
 See [`docs/requirements.md`](docs/requirements.md) for the full list of requirements and their status.
+
+## Database (PostgreSQL in Docker)
+
+The database runs in a container, with its password kept in a `.env` file that is never committed.
+
+```bash
+cp .env.example .env        # then edit .env and choose your own password (in both lines)
+docker compose up -d        # start the database
+docker compose ps           # wait until it says "healthy"
+docker compose exec db psql -U skewerq    # open a SQL prompt (\q to quit)
+docker compose down         # stop it; the data stays in the volume
+```
+
+`docker compose down -v` also deletes the volume and all the data.
