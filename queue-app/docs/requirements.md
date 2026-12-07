@@ -49,6 +49,7 @@ This is a living document. IDs are never reused or renumbered. A dropped require
 | NFR-06 | Every button and input is at least 44 px high, and no page scrolls sideways at 375 px wide. | Usability | Must | Built (Week 3). Confirm in DevTools |
 | NFR-07 | The app stores only a customer's first name and their order, with no email, phone number or password. | Privacy | Must | Built (Week 3) |
 | NFR-08 | No password or secret key is stored in the repository. | Security | Must | Not met yet: a development secret key is written in `app.py` |
+| NFR-09 | Pressing Place order twice, or submitting the same form twice, never creates two orders. | Data integrity | Should | Partly met: the button is disabled in the browser. The database check is Later |
 
 ## MVP
 
