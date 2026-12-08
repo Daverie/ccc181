@@ -6,13 +6,13 @@ then open http://127.0.0.1:5000
 """
 import os
 import uuid
-from datetime import date
-from decimal import Decimal
+from datetime import date, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
-from sqlalchemy import func
+from sqlalchemy import func, tuple_
 from sqlalchemy.exc import IntegrityError
 
 from models import MarketNight, MenuItem, Order, OrderItem, db  # importing models also registers every table class
@@ -50,6 +50,22 @@ def all_menu_items():
     return db.session.scalars(db.select(MenuItem).order_by(MenuItem.id)).all()
 
 
+def active_menu_items():
+    """Menu items that are on the menu (not switched off). Sold-out items are still shown, crossed out."""
+    return db.session.scalars(db.select(MenuItem).filter_by(is_active=True).order_by(MenuItem.id)).all()
+
+
+def parse_price(raw):
+    """Turn form text into a price, or None if it is not a sensible amount."""
+    try:
+        price = Decimal(raw.strip())
+    except (InvalidOperation, AttributeError):
+        return None
+    if not price.is_finite() or price < 0 or price > Decimal("999999.99"):
+        return None
+    return price.quantize(Decimal("0.01"))
+
+
 def active_orders():
     """Tonight's orders that are not finished yet, oldest first."""
     return db.session.scalars(
@@ -78,8 +94,30 @@ def order_by_token(token):
     return db.session.scalar(db.select(Order).filter_by(submit_token=token))
 
 
-def ticket_total(ticket):
-    return sum(i["price"] * i["qty"] for i in ticket["items"])
+def people_ahead(order):
+    """Count orders tonight that are still waiting for the kitchen and arrived before this one.
+
+    Nothing is stored for this: the database counts it each time, so it is always right.
+    """
+    stmt = (
+        db.select(func.count())
+        .select_from(Order)
+        .where(
+            Order.night_id == order.night_id,
+            Order.status.in_(("received", "preparing")),
+            tuple_(Order.created_at, Order.id) < tuple_(order.created_at, order.id),
+        )
+    )
+    return db.session.scalar(stmt)
+
+
+PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
+
+
+@app.template_filter("local")
+def local_time(value):
+    """Show a database time in Philippine time, e.g. Dec 07, 08:01 PM."""
+    return value.astimezone(PH_TIME).strftime("%b %d, %I:%M %p") if value else ""
 
 
 @app.template_filter("peso")
@@ -90,7 +128,7 @@ def peso(value):
 
 @app.context_processor
 def inject_helpers():
-    return {"ticket_total": ticket_total, "STATUSES": STATUSES, "STATUS_BADGE": STATUS_BADGE}
+    return {"STATUSES": STATUSES, "STATUS_BADGE": STATUS_BADGE}
 
 
 @app.route("/")
@@ -101,7 +139,7 @@ def index():
 @app.get("/join")
 def join_form():
     # A fresh random token goes into the form. The same form sent twice has the same token.
-    return render_template("join.html", services=all_menu_items(), tickets=active_orders(),
+    return render_template("join.html", services=active_menu_items(), tickets=active_orders(),
                            form={"submit_token": str(uuid.uuid4())}, errors={})
 
 
@@ -123,7 +161,7 @@ def join():
         flash(f"This order was already placed. Your order number is #{existing.order_no}.", "info")
         return redirect(url_for("ticket", ticket_id=existing.id))
 
-    menu = all_menu_items()
+    menu = active_menu_items()  # an item that is switched off is treated like one that does not exist
 
     # Never trust form input: the server checks every field, even if the browser did too.
     errors = {}
@@ -180,50 +218,38 @@ def join():
             # otherwise another customer took our number: loop and try the next one
     else:
         flash("Something went wrong saving your order. Please try again.", "danger")
-        return render_template("join.html", services=all_menu_items(), tickets=active_orders(),
+        return render_template("join.html", services=active_menu_items(), tickets=active_orders(),
                                form=form, errors={}), 409
 
     flash(f"You joined the line. Your order number is #{order.order_no}.", "success")
     return redirect(url_for("ticket", ticket_id=order.id))
 
 
-# ---------------------------------------------------------------------------------------------
-# Parts 8 and 9 replace everything below this line. These routes still use the old in-memory
-# lists, which are gone, so they raise an error until they are rewritten.
-# ---------------------------------------------------------------------------------------------
-
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
-    # <int:ticket_id> only matches numbers, so /queue/abc returns 404.
-    t = get_ticket(ticket_id)
-    if t is None:
-        abort(404)
-    # One kitchen, so "ahead" means earlier orders that are still received or preparing.
-    return render_template("ticket.html", ticket=t, ahead=people_ahead(t))
+    order = db.get_or_404(Order, ticket_id)  # a 404 page for an order that does not exist
+    return render_template("ticket.html", ticket=order, ahead=people_ahead(order))
 
 
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
-    t = get_ticket(ticket_id)
-    if t is None:
-        abort(404)
-    ahead = people_ahead(t)
-    return {"status": t["status"], "ahead": ahead, "wait_minutes": (ahead + 1) * 4}
+    order = db.get_or_404(Order, ticket_id)
+    ahead = people_ahead(order)
+    return {"status": order.status, "ahead": ahead, "wait_minutes": (ahead + 1) * 4}
 
 
 @app.post("/queue/<int:ticket_id>/leave")
 def leave(ticket_id):
-    t = get_ticket(ticket_id)
-    if t is None:
-        abort(404)
-    if t["status"] == "received":
-        t["status"] = CANCELLED
-        flash(f"Order #{t['id']} was cancelled. You have left the line.", "info")
+    order = db.get_or_404(Order, ticket_id)
+    if order.status == "received":
+        order.status = CANCELLED  # soft delete: the row stays, so staff can report how many people left
+        db.session.commit()
+        flash(f"Order #{order.order_no} was cancelled. You have left the line.", "info")
         return redirect(url_for("index"))
-    if t["status"] in ("preparing", "ready"):
-        flash(f"Order #{t['id']} is already being prepared. Ask at the counter if you need to change it.", "warning")
-        return redirect(url_for("ticket", ticket_id=t["id"]))
-    flash(f"Order #{t['id']} is no longer active.", "info")
+    if order.status in ("preparing", "ready"):
+        flash(f"Order #{order.order_no} is already being prepared. Ask at the counter if you need to change it.", "warning")
+        return redirect(url_for("ticket", ticket_id=order.id))
+    flash(f"Order #{order.order_no} is no longer active.", "info")
     return redirect(url_for("index"))
 
 
@@ -245,55 +271,148 @@ TRANSITIONS = {
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    queue = active_tickets()  # oldest first, because TICKETS is in order of arrival
+    stmt = (
+        db.select(Order)
+        .where(Order.status.in_(("received", "preparing", "ready")))
+        .order_by(Order.created_at, Order.id)
+    )
     if service_id:
-        queue = [t for t in queue if any(i["service_id"] == service_id for i in t["items"])]
+        stmt = stmt.where(Order.items.any(OrderItem.menu_item_id == service_id))
+    queue = db.session.scalars(stmt).all()
 
-    # ★ Still to cook: how many of each menu item are in orders not yet ready
-    to_cook = {s["id"]: 0 for s in SERVICES}
-    for t in TICKETS:
-        if t["status"] in ("received", "preparing"):
-            for i in t["items"]:
-                to_cook[i["service_id"]] += i["qty"]
+    # ★ Still to cook: how many of each menu item are in orders that are not ready yet
+    menu = all_menu_items()
+    to_cook = {item.id: 0 for item in menu}
+    rows = db.session.execute(
+        db.select(OrderItem.menu_item_id, func.sum(OrderItem.quantity))
+        .join(Order)
+        .where(Order.status.in_(("received", "preparing")))
+        .group_by(OrderItem.menu_item_id)
+    )
+    for menu_item_id, total in rows:
+        to_cook[menu_item_id] = int(total)
 
-    waiting = sum(1 for t in TICKETS if t["status"] == "received")
-    return render_template("staff.html", queue=queue, services=SERVICES, selected=service_id,
+    waiting = db.session.scalar(db.select(func.count()).select_from(Order).where(Order.status == "received"))
+    return render_template("staff.html", queue=queue, services=menu, selected=service_id,
                            to_cook=to_cook, waiting=waiting)
+
+
+def back_to_dashboard():
+    return redirect(url_for("staff_dashboard", service_id=request.form.get("service_id", type=int)))
 
 
 @app.post("/staff/start-next")
 def start_next():
-    nxt = next((t for t in TICKETS if t["status"] == "received"), None)
-    if nxt is None:
+    # skip_locked: if two staff press the button at the same moment, each gets a different order
+    stmt = (
+        db.select(Order)
+        .where(Order.status == "received")
+        .order_by(Order.created_at, Order.id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+    )
+    order = db.session.scalar(stmt)
+    if order is None:
         flash("No orders are waiting.", "info")
     else:
-        nxt["status"] = "preparing"
-        flash(f"Order #{nxt['id']} ({nxt['name']}) is now preparing.", "info")
-    return redirect(url_for("staff_dashboard", service_id=request.form.get("service_id", type=int)))
+        order.status = "preparing"
+        db.session.commit()
+        flash(f"Order #{order.order_no} ({order.customer_name}) is now preparing.", "info")
+    return back_to_dashboard()
 
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
 def staff_action(ticket_id, action):
-    t = get_ticket(ticket_id)
     rule = TRANSITIONS.get(action)
-    if t is None or rule is None:
+    if rule is None:
         abort(404)
+    order = db.get_or_404(Order, ticket_id)
     allowed, new_status = rule
-    if t["status"] not in allowed:
-        flash(f"Order #{ticket_id} is {t['status']}, so that action is not available.", "warning")
+    if order.status not in allowed:
+        flash(f"Order #{order.order_no} is {order.status}, so that action is not available.", "warning")
     else:
-        t["status"] = new_status
-        flash(f"Order #{ticket_id} marked {new_status}.", "info")
-    return redirect(url_for("staff_dashboard", service_id=request.form.get("service_id", type=int)))
+        order.status = new_status
+        db.session.commit()
+        flash(f"Order #{order.order_no} marked {new_status}.", "info")
+    return back_to_dashboard()
 
 
-@app.route("/staff/service/<int:service_id>/toggle", methods=["POST"])
+@app.post("/staff/tickets/<int:ticket_id>/delete")
+def delete_ticket(ticket_id):
+    order = db.get_or_404(Order, ticket_id)
+    number = order.order_no
+    db.session.delete(order)  # hard delete: the row and its order lines are gone for good
+    db.session.commit()
+    flash(f"Order #{number} was deleted.", "warning")
+    return back_to_dashboard()
+
+
+@app.post("/staff/service/<int:service_id>/toggle")
 def toggle_service(service_id):
-    s = get_service(service_id)
-    if s is None:
-        abort(404)
-    s["available"] = not s["available"]
-    return redirect(url_for("staff_dashboard", service_id=request.form.get("service_id", type=int)))
+    item = db.get_or_404(MenuItem, service_id)
+    item.is_available = not item.is_available
+    db.session.commit()
+    return back_to_dashboard()
+
+
+# ---- Manage the menu (create, read, update, delete) ----------------------------------------
+@app.get("/staff/menu")
+def menu_list():
+    return render_template("menu.html", items=all_menu_items())
+
+
+@app.post("/staff/menu")
+def menu_create():
+    name = request.form.get("name", "").strip()
+    price = parse_price(request.form.get("price", ""))
+    if not name or len(name) > 60 or price is None:
+        flash("Enter a name (up to 60 characters) and a price of 0 or more.", "danger")
+        return redirect(url_for("menu_list"))
+    db.session.add(MenuItem(name=name, price=price))
+    try:
+        db.session.commit()
+        flash(f"“{name}” added to the menu.", "success")
+    except IntegrityError:
+        db.session.rollback()
+        flash(f"An item named “{name}” already exists.", "danger")
+    return redirect(url_for("menu_list"))
+
+
+@app.post("/staff/menu/<int:item_id>")
+def menu_edit(item_id):
+    item = db.get_or_404(MenuItem, item_id)
+    name = request.form.get("name", "").strip()
+    price = parse_price(request.form.get("price", ""))
+    if not name or len(name) > 60 or price is None:
+        flash("Enter a name (up to 60 characters) and a price of 0 or more.", "danger")
+        return redirect(url_for("menu_list"))
+    item.name = name
+    item.price = price
+    item.is_active = request.form.get("active") == "on"  # an unticked box is not sent at all
+    try:
+        db.session.commit()
+        flash(f"“{item.name}” saved.", "success")
+    except IntegrityError:
+        db.session.rollback()
+        flash(f"An item named “{name}” already exists.", "danger")
+    return redirect(url_for("menu_list"))
+
+
+@app.post("/staff/menu/<int:item_id>/delete")
+def menu_delete(item_id):
+    item = db.get_or_404(MenuItem, item_id)
+    if item.order_items:
+        flash(f"“{item.name}” is on past orders, so it cannot be deleted. Switch it off instead.", "danger")
+        return redirect(url_for("menu_list"))
+    name = item.name
+    try:
+        db.session.delete(item)
+        db.session.commit()
+        flash(f"“{name}” deleted.", "warning")
+    except IntegrityError:  # an order used it a moment after the check above
+        db.session.rollback()
+        flash(f"“{name}” is on past orders, so it cannot be deleted. Switch it off instead.", "danger")
+    return redirect(url_for("menu_list"))
 
 
 STARTING_MENU = [

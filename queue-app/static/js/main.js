@@ -54,6 +54,13 @@ if (orderForm) {
   updateSummary();
 }
 
+// Hard deletes cannot be undone, so ask first.
+document.querySelectorAll("form[data-confirm]").forEach((form) => {
+  form.addEventListener("submit", (event) => {
+    if (!confirm(form.dataset.confirm)) event.preventDefault();
+  });
+});
+
 // Staff dashboard: reload every 5 seconds, but never while a control has keyboard
 // focus. A reload would throw the focus back to the top of the page, and a keyboard
 // or screen-reader user would lose their place.

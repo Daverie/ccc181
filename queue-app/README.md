@@ -35,3 +35,18 @@ docker compose down         # stop it; the data stays in the volume
 ```
 
 `docker compose down -v` also deletes the volume and all the data.
+
+Create the tables and add the starting menu (run these after the database is healthy, and again after every `git pull`):
+
+```bash
+flask --app app db upgrade   # runs the migration scripts in migrations/versions/
+flask --app app seed         # adds the starting menu items; safe to run twice
+```
+
+Never use `db.create_all()`. When a model changes, run `flask --app app db migrate -m "what changed"`, read the new script, then `db upgrade`.
+
+## Staff pages are open for now
+
+Anyone who knows `/staff` or `/staff/menu` can use them. Staff login comes in Week 11. A GitHub issue titled **Protect staff routes (Week 11)** tracks it.
+
+Everything that changes data (staff actions, leaving the line, deleting an order, and managing the menu) is a POST, never a plain link.

@@ -15,6 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -29,7 +30,8 @@ class MenuItem(db.Model):
     id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
     name: Mapped[str] = mapped_column(String(60), unique=True)
     price: Mapped[Decimal] = mapped_column(Numeric(8, 2))
-    is_available: Mapped[bool] = mapped_column(default=True, server_default="true")
+    is_available: Mapped[bool] = mapped_column(default=True, server_default="true")  # sold out tonight?
+    is_active: Mapped[bool] = mapped_column(default=True, server_default=true())  # still on the menu at all?
 
     order_items: Mapped[list["OrderItem"]] = relationship(back_populates="menu_item")
 
@@ -66,6 +68,11 @@ class Order(db.Model):
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", passive_deletes=True
     )
+
+    @property
+    def total(self) -> Decimal:
+        """The order total. It is computed from the lines, never stored."""
+        return sum((line.quantity * line.unit_price for line in self.items), Decimal(0))
 
     __table_args__ = (
         UniqueConstraint("night_id", "order_no", name="uq_orders_night_order_no"),
