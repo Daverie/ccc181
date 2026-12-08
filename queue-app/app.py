@@ -152,8 +152,10 @@ def join():
     try:
         token = uuid.UUID(form.get("submit_token", ""))
     except ValueError:
+        # Not our form (or an old page): refuse it, and hand back a fresh form
         flash("This page has expired. Please fill in the form again.", "danger")
-        return redirect(url_for("join_form"))
+        return render_template("join.html", services=active_menu_items(), tickets=active_orders(),
+                               form={"submit_token": str(uuid.uuid4())}, errors={}), 400
 
     # The same form sent twice (a double tap that got past the browser) must not make two orders.
     existing = order_by_token(token)

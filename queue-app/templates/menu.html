@@ -18,7 +18,7 @@
   </div>
   <div class="col-6 col-sm-3">
     <label for="new-price" class="form-label fw-semibold mb-1">Price (₱)</label>
-    <input id="new-price" name="price" type="number" min="0" step="0.01" inputmode="decimal" required class="form-control">
+    <input id="new-price" name="price" type="number" min="0" max="999999.99" step="0.01" inputmode="decimal" required class="form-control">
   </div>
   <div class="col-6 col-sm-auto">
     <button type="submit" class="btn btn-primary w-100">Add item</button>
@@ -43,7 +43,7 @@
           {# The inputs belong to the edit form through the form="" attribute, so each row stays a table row #}
           <td><input name="name" form="edit-{{ s.id }}" value="{{ s.name }}" maxlength="60" required
                      class="form-control" aria-label="Name of {{ s.name }}"></td>
-          <td><input name="price" form="edit-{{ s.id }}" value="{{ s.price }}" type="number" min="0" step="0.01" required
+          <td><input name="price" form="edit-{{ s.id }}" value="{{ s.price }}" type="number" min="0" max="999999.99" step="0.01" required
                      class="form-control" aria-label="Price of {{ s.name }}"></td>
           <td>
             <div class="form-check">
