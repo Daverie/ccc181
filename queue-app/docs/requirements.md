@@ -16,28 +16,28 @@ This is a living document. IDs are never reused or renumbered. A dropped require
 
 | ID | Requirement | Priority | Stores data? | Status |
 | --- | --- | --- | --- | --- |
-| FR-01 | A customer can see the menu with prices and which items are sold out. | Must | Yes | Built (Week 4), in PostgreSQL |
-| FR-02 | A customer can place an order with their name, items and quantities, and an optional special request, and get an order number. | Must | Yes | Built (Week 4), in PostgreSQL |
-| FR-03 | A customer can see their order's status (received, preparing, ready, picked up) on their own phone without asking anyone. | Must | Yes | Built (Week 3) |
-| FR-04 | A customer can see how many people are ahead of them and a rough wait. | Must | Yes | Built (Week 3) |
+| FR-01 | A customer can see the menu with prices and which items are sold out. | Must | Yes | Built (Week 4), in PostgreSQL; API this week |
+| FR-02 | A customer can place an order with their name, items and quantities, and an optional special request, and get an order number. | Must | Yes | Built (Week 4), in PostgreSQL; API this week |
+| FR-03 | A customer can see their order's status (received, preparing, ready, picked up) on their own phone without asking anyone. | Must | Yes | Built (Week 3); API this week |
+| FR-04 | A customer can see how many people are ahead of them and a rough wait. | Must | Yes | Built (Week 3); API this week |
 | FR-05 | A customer sees an unmistakable "ready" message when their order is ready. | Should | No | Built (Week 3) |
 | FR-06 | A customer can see their items and total before they pay at the counter. | Should | Yes | Built (Week 3) |
-| FR-07 | A staff member can see active orders, oldest first. | Must | Yes | Built (Week 3) |
-| FR-08 ★ | A staff member can see each order's special request, such as "no sauce". | Should | Yes | Built (Week 3) |
-| FR-09 | A staff member can move an order to its next status in one tap, or start the next waiting order. | Must | Yes | Built (Week 3) |
-| FR-10 ★ | A staff member can mark a menu item sold out or available, and customers can no longer order a sold-out item. | Should | Yes | Built (Week 4), in PostgreSQL |
-| FR-11 | A staff member can cancel an active order. | Could | Yes | Built (Week 3) |
-| FR-12 | A customer can leave the line before their order is started. | Should | Yes | Built (Week 3) |
+| FR-07 | A staff member can see active orders, oldest first. | Must | Yes | Built (Week 3); API this week |
+| FR-08 ★ | A staff member can see each order's special request, such as "no sauce". | Should | Yes | Built (Week 3); API this week |
+| FR-09 | A staff member can move an order to its next status in one tap, or start the next waiting order. | Must | Yes | Built (Week 3); API this week |
+| FR-10 ★ | A staff member can mark a menu item sold out or available, and customers can no longer order a sold-out item. | Should | Yes | Built (Week 4), in PostgreSQL; API this week |
+| FR-11 | A staff member can cancel an active order. | Could | Yes | Built (Week 3); API this week |
+| FR-12 | A customer can leave the line before their order is started. | Should | Yes | Built (Week 3); API this week |
 | FR-13 | A customer can get a text message when their order is ready. | Won't (this semester) | Yes | Later |
-| FR-14 ★ | A staff member can see how many of each menu item are still to cook. | Should | No | Built (Week 3) |
-| FR-15 ★ | A staff member can mark a ready order as a no-show when nobody collects it. | Should | Yes | Built (Week 3) |
+| FR-14 ★ | A staff member can see how many of each menu item are still to cook. | Should | No | Built (Week 3); API this week |
+| FR-15 ★ | A staff member can mark a ready order as a no-show when nobody collects it. | Should | Yes | Built (Week 3); API this week |
 | FR-16 ★ | A staff member can filter the queue to orders that contain one menu item. | Could | No | Built (Week 3) |
-| FR-17 | A staff member can add a menu item, rename it and change its price. | Should | Yes | Built (Week 4) |
-| FR-18 | A staff member can see, for each night, the number of orders, the busiest hour and the most popular items. | Could | Yes | Later |
+| FR-17 | A staff member can add a menu item, rename it and change its price. | Should | Yes | Built (Week 4); API this week |
+| FR-18 | A staff member can see, for each night, the number of orders, the busiest hour and the most popular items. | Could | Yes | This week |
 | FR-19 | Only signed-in staff can use the staff pages. | Should | Yes | Later |
 | FR-20 | A staff member can undo their last status change within 5 seconds. | Could | Yes | Later |
-| FR-21 | A staff member can permanently delete an order made by mistake, such as a test order, after a confirmation. | Could | Yes | Built (Week 4) |
-| FR-22 | A staff member can switch a menu item off the menu, and it no longer appears on the order form but stays on past orders. | Should | Yes | Built (Week 4) |
+| FR-21 | A staff member can permanently delete an order made by mistake, such as a test order, after a confirmation. | Could | Yes | Built (Week 4); API this week |
+| FR-22 | A staff member can switch a menu item off the menu, and it no longer appears on the order form but stays on past orders. | Should | Yes | Built (Week 4); API this week |
 
 ## Non-functional requirements
 
