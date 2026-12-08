@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}Order #{{ ticket.id }} · SkewerQ{% endblock %}
+{% block title %}Order #{{ ticket.order_no }} · SkewerQ{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-12 col-md-8 col-lg-6">
     <section class="ticket-page card mb-3">
       <div class="card-body p-4">
-        <h1 class="display-1 fw-bold ticket-number mb-2"><span class="visually-hidden">Order number </span>#{{ ticket.id }}</h1>
+        <h1 class="display-1 fw-bold ticket-number mb-2"><span class="visually-hidden">Order number </span>#{{ ticket.order_no }}</h1>
 
-        <p class="h5 mb-3">{{ ticket.name }}</p>
+        <p class="h5 mb-1">{{ ticket.customer_name }}</p>
+        <p class="text-body-secondary small mb-3">Joined {{ ticket.created_at|local }}</p>
 
         <div id="live-status" aria-live="polite">
           <p class="mb-2">
@@ -19,7 +20,7 @@
 
           <div id="status-message">
             {% if ticket.status == 'ready' %}
-              <p class="alert alert-success fw-bold fs-5 mb-3">READY! Show #{{ ticket.id }} at the counter.</p>
+              <p class="alert alert-success fw-bold fs-5 mb-3">READY! Show #{{ ticket.order_no }} at the counter.</p>
             {% elif ticket.status == 'picked up' %}
               <p class="fs-5 mb-3">Enjoy your food. Thanks for ordering!</p>
             {% elif ticket.status == 'cancelled' %}
@@ -46,12 +47,12 @@
 
         <h2 class="h6 mt-3">Your items</h2>
         <ul class="list-unstyled items">
-          {% for i in ticket["items"] %}
-            <li class="d-flex justify-content-between"><span>{{ i.qty }} × {{ i.name }}</span> <span>₱{{ i.price * i.qty }}</span></li>
+          {% for line in ticket.items %}
+            <li class="d-flex justify-content-between"><span>{{ line.quantity }} × {{ line.menu_item.name }}</span> <span>{{ (line.quantity * line.unit_price)|peso }}</span></li>
           {% endfor %}
         </ul>
         {% if ticket.note %}<p class="mb-1">Note: {{ ticket.note }}</p>{% endif %}
-        <p class="fw-bold mb-3">Total: ₱{{ ticket_total(ticket) }} (pay at the counter)</p>
+        <p class="fw-bold mb-3">Total: {{ ticket.total|peso }} (pay at the counter)</p>
 
         <p id="updated" class="text-body-secondary small mb-0">Updates automatically every 10 seconds.</p>
       </div>
@@ -73,7 +74,7 @@
 {% block scripts %}
 <script>
   const statusUrl = "{{ url_for('ticket_status', ticket_id=ticket.id) }}";
-  const ticketId = {{ ticket.id }};
+  const orderNo = {{ ticket.order_no }};
   const STEPS = {{ STATUSES|tojson }};
   const BADGES = {{ STATUS_BADGE|tojson }};
   const FINAL = ["picked up", "cancelled", "no-show"];
@@ -90,7 +91,7 @@
     const box = document.getElementById("status-message");
     box.replaceChildren();
     if (data.status === "ready") {
-      box.append(el("p", "alert alert-success fw-bold fs-5 mb-3", "READY! Show #" + ticketId + " at the counter."));
+      box.append(el("p", "alert alert-success fw-bold fs-5 mb-3", "READY! Show #" + orderNo + " at the counter."));
     } else if (data.status === "picked up") {
       box.append(el("p", "fs-5 mb-3", "Enjoy your food. Thanks for ordering!"));
     } else if (data.status === "cancelled") {

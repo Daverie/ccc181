@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Manage menu · SkewerQ{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Manage menu</h1>
+    <p class="text-body-secondary mb-0">Switch an item off to take it off the order form. Past orders keep it.</p>
+  </div>
+  <a href="{{ url_for('staff_dashboard') }}">&larr; Back to the kitchen</a>
+</div>
+
+<form method="post" action="{{ url_for('menu_create') }}" class="row g-2 align-items-end mb-4">
+  <div class="col-12 col-sm">
+    <label for="new-name" class="form-label fw-semibold mb-1">New item name</label>
+    <input id="new-name" name="name" type="text" maxlength="60" required class="form-control">
+  </div>
+  <div class="col-6 col-sm-3">
+    <label for="new-price" class="form-label fw-semibold mb-1">Price (₱)</label>
+    <input id="new-price" name="price" type="number" min="0" max="999999.99" step="0.01" inputmode="decimal" required class="form-control">
+  </div>
+  <div class="col-6 col-sm-auto">
+    <button type="submit" class="btn btn-primary w-100">Add item</button>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table align-middle">
+    <caption class="caption-top">All menu items</caption>
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Price (₱)</th>
+        <th scope="col">Active</th>
+        <th scope="col">On orders</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in items %}
+        <tr>
+          {# The inputs belong to the edit form through the form="" attribute, so each row stays a table row #}
+          <td><input name="name" form="edit-{{ s.id }}" value="{{ s.name }}" maxlength="60" required
+                     class="form-control" aria-label="Name of {{ s.name }}"></td>
+          <td><input name="price" form="edit-{{ s.id }}" value="{{ s.price }}" type="number" min="0" max="999999.99" step="0.01" required
+                     class="form-control" aria-label="Price of {{ s.name }}"></td>
+          <td>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="active" form="edit-{{ s.id }}" id="active-{{ s.id }}"
+                     {% if s.is_active %}checked{% endif %}>
+              <label class="form-check-label" for="active-{{ s.id }}">On the menu</label>
+            </div>
+          </td>
+          <td>{{ s.order_items|length }}</td>
+          <td>
+            <div class="d-flex flex-wrap gap-2">
+              <form id="edit-{{ s.id }}" method="post" action="{{ url_for('menu_edit', item_id=s.id) }}">
+                <button type="submit" class="btn btn-primary" aria-label="Save {{ s.name }}">Save</button>
+              </form>
+              <form method="post" action="{{ url_for('menu_delete', item_id=s.id) }}"
+                    data-confirm="Delete {{ s.name }}? This cannot be undone.">
+                <button type="submit" class="btn btn-outline-danger" aria-label="Delete {{ s.name }}">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center py-4">No menu items yet. Add one above.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

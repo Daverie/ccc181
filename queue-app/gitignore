@@ -1,0 +1,7 @@
+# Secrets: never commit these. Commit .env.example instead.
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
