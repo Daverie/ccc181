@@ -10,7 +10,7 @@
 | **Student ID** | 2024-0881 |
 | **Section** | CS3 |
 | **Date** | 9 December 2026 |
-| **Pull request** | [PASTE PULL REQUEST LINK] (branch `feature/week4-database`) |
+| **Pull request** | https://github.com/Daverie/ccc181/pull/2 (branch `feature/week4-database`) |
 | **Database** | PostgreSQL 17 in Docker (`compose.yaml`) |
 
 ## 2. Requirements
