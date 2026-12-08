@@ -16,8 +16,8 @@ This is a living document. IDs are never reused or renumbered. A dropped require
 
 | ID | Requirement | Priority | Stores data? | Status |
 | --- | --- | --- | --- | --- |
-| FR-01 | A customer can see the menu with prices and which items are sold out. | Must | Yes | Built (Week 3), but in memory |
-| FR-02 | A customer can place an order with their name, items and quantities, and an optional special request, and get an order number. | Must | Yes | Built (Week 3), but in memory |
+| FR-01 | A customer can see the menu with prices and which items are sold out. | Must | Yes | Built (Week 4), in PostgreSQL |
+| FR-02 | A customer can place an order with their name, items and quantities, and an optional special request, and get an order number. | Must | Yes | Built (Week 4), in PostgreSQL |
 | FR-03 | A customer can see their order's status (received, preparing, ready, picked up) on their own phone without asking anyone. | Must | Yes | Built (Week 3) |
 | FR-04 | A customer can see how many people are ahead of them and a rough wait. | Must | Yes | Built (Week 3) |
 | FR-05 | A customer sees an unmistakable "ready" message when their order is ready. | Should | No | Built (Week 3) |
@@ -25,35 +25,37 @@ This is a living document. IDs are never reused or renumbered. A dropped require
 | FR-07 | A staff member can see active orders, oldest first. | Must | Yes | Built (Week 3) |
 | FR-08 ★ | A staff member can see each order's special request, such as "no sauce". | Should | Yes | Built (Week 3) |
 | FR-09 | A staff member can move an order to its next status in one tap, or start the next waiting order. | Must | Yes | Built (Week 3) |
-| FR-10 ★ | A staff member can mark a menu item sold out or available, and customers can no longer order a sold-out item. | Should | Yes | Built (Week 3), but in memory |
+| FR-10 ★ | A staff member can mark a menu item sold out or available, and customers can no longer order a sold-out item. | Should | Yes | Built (Week 4), in PostgreSQL |
 | FR-11 | A staff member can cancel an active order. | Could | Yes | Built (Week 3) |
 | FR-12 | A customer can leave the line before their order is started. | Should | Yes | Built (Week 3) |
 | FR-13 | A customer can get a text message when their order is ready. | Won't (this semester) | Yes | Later |
 | FR-14 ★ | A staff member can see how many of each menu item are still to cook. | Should | No | Built (Week 3) |
 | FR-15 ★ | A staff member can mark a ready order as a no-show when nobody collects it. | Should | Yes | Built (Week 3) |
 | FR-16 ★ | A staff member can filter the queue to orders that contain one menu item. | Could | No | Built (Week 3) |
-| FR-17 | A staff member can add a menu item, rename it and change its price. | Should | Yes | This week |
+| FR-17 | A staff member can add a menu item, rename it and change its price. | Should | Yes | Built (Week 4) |
 | FR-18 | A staff member can see, for each night, the number of orders, the busiest hour and the most popular items. | Could | Yes | Later |
 | FR-19 | Only signed-in staff can use the staff pages. | Should | Yes | Later |
 | FR-20 | A staff member can undo their last status change within 5 seconds. | Could | Yes | Later |
+| FR-21 | A staff member can permanently delete an order made by mistake, such as a test order, after a confirmation. | Could | Yes | Built (Week 4) |
+| FR-22 | A staff member can switch a menu item off the menu, and it no longer appears on the order form but stays on past orders. | Should | Yes | Built (Week 4) |
 
 ## Non-functional requirements
 
 | ID | Requirement | Category | Priority | Status |
 | --- | --- | --- | --- | --- |
-| NFR-01 | No order is lost when the server or the database restarts. | Reliability | Must | Not met yet: orders are in memory |
-| NFR-02 | Two customers can never get the same order number, even if they order at the same moment. | Data integrity | Must | Not met yet: the number comes from a counter in memory |
+| NFR-01 | No order is lost when the server or the database restarts. | Reliability | Must | Built (Week 4): orders are in PostgreSQL. Confirm with the restart test in `week4/persistence.md` |
+| NFR-02 | Two customers can never get the same order number, even if they order at the same moment. | Data integrity | Must | Built (Week 4): `UNIQUE (night_id, order_no)` plus a row lock. Tested with 16 simultaneous orders |
 | NFR-03 | A status change made by staff appears on the customer's page within 10 seconds, without a reload. | Performance | Must | Built (Week 3) |
 | NFR-04 | My place loads in under 2 seconds on mobile data. | Performance | Should | Not measured yet |
 | NFR-05 | Every screen scores 90 or higher in the Lighthouse accessibility check. | Accessibility | Must | Built (Week 3): 100, 95 and 96 before the contrast fixes. Re-run to confirm |
 | NFR-06 | Every button and input is at least 44 px high, and no page scrolls sideways at 375 px wide. | Usability | Must | Built (Week 3). Confirm in DevTools |
 | NFR-07 | The app stores only a customer's first name and their order, with no email, phone number or password. | Privacy | Must | Built (Week 3) |
 | NFR-08 | No password or secret key is stored in the repository. | Security | Must | Not met yet: a development secret key is written in `app.py` |
-| NFR-09 | Pressing Place order twice, or submitting the same form twice, never creates two orders. | Data integrity | Should | Partly met: the button is disabled in the browser. The database check is Later |
+| NFR-09 | Pressing Place order twice, or submitting the same form twice, never creates two orders. | Data integrity | Should | Built (Week 4): the button is disabled in the browser, and `orders.submit_token` is UNIQUE in the database |
 
 ## MVP
 
-**MVP:** FR-01, FR-02, FR-03, FR-04, FR-07 and FR-09, with NFR-01 and NFR-02 once the database is in. This is the smallest version that still solves the problem: a customer can order and see where they stand, and the crew can work through the orders in turn. Without any one of these, either the customer cannot see their order or the crew cannot move it along.
+**MVP:** FR-01, FR-02, FR-03, FR-04, FR-07 and FR-09, with NFR-01 and NFR-02 (now met by the database). This is the smallest version that still solves the problem: a customer can order and see where they stand, and the crew can work through the orders in turn. Without any one of these, either the customer cannot see their order or the crew cannot move it along.
 
 **Out of scope:**
 - **Online payments:** customers pay at the counter, which avoids payment fees and rules.
