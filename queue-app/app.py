@@ -16,8 +16,7 @@ from sqlalchemy import func, tuple_
 from sqlalchemy.exc import IntegrityError
 
 from models import MarketNight, MenuItem, Order, OrderItem, db  # importing models also registers every table class
-from queries import waiting_list
-from queries import queue_position, waiting_list
+from queries import daily_summary, item_sales_today, queue_position, services_today, waiting_list
 
 load_dotenv()
 
@@ -297,6 +296,7 @@ def start_next():
         flash("No orders are waiting.", "info")
     else:
         order.status = "preparing"
+        order.called_at = func.now()
         db.session.commit()
         flash(f"Order #{order.order_no} ({order.customer_name}) is now preparing.", "info")
     return back_to_dashboard()
@@ -313,6 +313,8 @@ def staff_action(ticket_id, action):
         flash(f"Order #{order.order_no} is {order.status}, so that action is not available.", "warning")
     else:
         order.status = new_status
+        if new_status == "preparing" and order.called_at is None:
+            order.called_at = func.now()
         db.session.commit()
         flash(f"Order #{order.order_no} marked {new_status}.", "info")
     return back_to_dashboard()
@@ -413,6 +415,15 @@ def seed():
             db.session.add(MenuItem(name=name, price=Decimal(price)))
     db.session.commit()
     print("Menu items are ready.")
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+        item_sales=item_sales_today(),
+    )
 
 
 if __name__ == "__main__":

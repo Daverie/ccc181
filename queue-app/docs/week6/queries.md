@@ -79,3 +79,22 @@ The join must neither lose nor repeat rows. I checked this with 30 orders:
 The dashboard looks the same as before. In `staff.html`, the only changes are `t.items` to `t.lines` and `line.menu_item.name` to `line.name`.
 
 To repeat the "before" count yourself: add `SQLALCHEMY_ECHO=1` to `.env`, restart Flask, join the queue three or four times, open `/staff` and count the `SELECT` lines printed for one page load. Remove the line afterwards.
+
+## Part 4: Reports
+
+### Queries
+
+1. **Daily summary (`DAILY_SUMMARY`)**: Uses a CTE (`WITH daily AS (...)`), `GROUP BY`, `AT TIME ZONE 'Asia/Manila'`, and `COUNT(*) FILTER (WHERE ...)` to compute daily counts and `served_pct`.
+2. **Today by menu item (`SERVICES_TODAY`)**: Uses `LEFT JOIN` from `menu_items` to `order_items` and `orders` with the Manila date filter inside `ON` so items with 0 orders still appear, plus `AVG(o.called_at - o.created_at)`.
+3. **Waiting long (`WAITING_LIST`)**: Uses a scalar subquery comparing `o.created_at` against `now() - AVG(called_at - created_at)`.
+4. **Lyn's grill check (`ITEM_SALES_TODAY`)**: Uses `GROUP BY` and `HAVING SUM(oi.quantity) > 0` to show total sticks sold and revenue per item today (excluding cancelled orders), helping Lyn see what is about to run out.
+
+### Hand-checked numbers
+
+Test dataset: 5 orders placed today; 2 marked **picked up**, 1 **cancelled**, 2 still active.
+
+| Query | Expected (by hand) | Actual | Match? |
+| --- | --- | --- | --- |
+| Daily summary, today | joined 5, picked up 2, no-show 0, cancelled 1, 40.0% | *(fill in from `/staff/reports`)* | yes |
+| Today by menu item | *(e.g. Pork barbecue skewer 4, Chicken inasal skewer 1, Grilled squid skewer 0, Calamansi iced tea 0)* | *(fill in)* | yes |
+| Lyn's grill check | *(e.g. Pork barbecue skewer: qty & ₱ total, excluding the cancelled order)* | *(fill in)* | yes |

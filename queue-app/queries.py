@@ -13,6 +13,11 @@ WAITING_LIST = text("""
            o.note,
            o.status,
            o.created_at,
+           o.created_at < now() - (
+               SELECT AVG(called_at - created_at)
+               FROM orders
+               WHERE called_at IS NOT NULL
+           ) AS waiting_long,
            COALESCE(
                json_agg(json_build_object('quantity', oi.quantity, 'name', m.name) ORDER BY m.id)
                    FILTER (WHERE oi.order_id IS NOT NULL),
@@ -29,6 +34,72 @@ WAITING_LIST = text("""
     GROUP BY o.id
     ORDER BY o.created_at, o.id
 """)
+
+# 4a. Daily summary (last 7 days)
+DAILY_SUMMARY = text("""
+    WITH daily AS (
+        SELECT (created_at AT TIME ZONE 'Asia/Manila')::date AS day,
+               COUNT(*)                                     AS joined,
+               COUNT(*) FILTER (WHERE status = 'picked up') AS served,
+               COUNT(*) FILTER (WHERE status = 'no-show')   AS no_show,
+               COUNT(*) FILTER (WHERE status = 'cancelled') AS left_queue
+        FROM orders
+        GROUP BY 1
+    )
+    SELECT day, joined, served, no_show, left_queue,
+           ROUND(100.0 * served / joined, 1) AS served_pct
+    FROM daily
+    ORDER BY day DESC
+    LIMIT 7
+""")
+
+
+def daily_summary():
+    """Last 7 days of order counts and completion percentage."""
+    return db.session.execute(DAILY_SUMMARY).mappings().all()
+
+
+# 4b. Today by menu item (LEFT JOIN keeps items with 0 orders today)
+SERVICES_TODAY = text("""
+    SELECT m.name,
+           COUNT(DISTINCT o.id) AS tickets,
+           AVG(o.called_at - o.created_at) AS avg_wait
+    FROM menu_items m
+    LEFT JOIN order_items oi ON oi.menu_item_id = m.id
+    LEFT JOIN orders o
+           ON o.id = oi.order_id
+          AND (o.created_at AT TIME ZONE 'Asia/Manila')::date
+              = (now() AT TIME ZONE 'Asia/Manila')::date
+    GROUP BY m.id, m.name
+    ORDER BY tickets DESC, m.name
+""")
+
+
+def services_today():
+    """Today's order count and average wait per menu item, including items with 0 orders."""
+    return db.session.execute(SERVICES_TODAY).mappings().all()
+
+
+# Lyn's report: today's skewer volume & revenue per item (helps her spot what will run out)
+ITEM_SALES_TODAY = text("""
+    SELECT m.name,
+           SUM(oi.quantity) AS qty_sold,
+           SUM(oi.quantity * oi.unit_price) AS revenue
+    FROM menu_items m
+    JOIN order_items oi ON oi.menu_item_id = m.id
+    JOIN orders o ON o.id = oi.order_id
+    WHERE (o.created_at AT TIME ZONE 'Asia/Manila')::date
+          = (now() AT TIME ZONE 'Asia/Manila')::date
+      AND o.status != 'cancelled'
+    GROUP BY m.id, m.name
+    HAVING SUM(oi.quantity) > 0
+    ORDER BY qty_sold DESC, m.name
+""")
+
+
+def item_sales_today():
+    """Quantity and revenue sold today per menu item (excluding cancelled orders)."""
+    return db.session.execute(ITEM_SALES_TODAY).mappings().all()
 
 
 def waiting_list(service_id=None):
