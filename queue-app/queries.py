@@ -1,7 +1,7 @@
 """SQL queries for the queue, written with text() and named parameters."""
 from sqlalchemy import text
 
-from models import db
+from models import Order, OrderItem, db
 
 # One row per active order, with its items gathered into a JSON list in the same query.
 # LEFT JOINs keep an order even if it somehow has no lines, so no row is lost.
@@ -122,3 +122,24 @@ def queue_position(ticket_id):
     """Return (position, in_line) for an active order, or (None, None) if it is ready or finished."""
     row = db.session.execute(POSITION, {"ticket_id": ticket_id}).first()
     return (row.position, row.in_line) if row else (None, None)
+
+def call_next(service_id=None):
+    """Start preparing the oldest received order (optionally containing service_id)."""
+    stmt = (
+        db.select(Order)
+        .where(Order.status == "received")
+        .order_by(Order.created_at, Order.id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+    )
+    if service_id is not None:
+        stmt = stmt.where(Order.items.any(OrderItem.menu_item_id == service_id))
+
+    order = db.session.scalar(stmt)
+    if order is None:
+        return None
+
+    order.status = "preparing"
+    order.called_at = db.func.now()
+    db.session.commit()
+    return order

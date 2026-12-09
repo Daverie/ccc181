@@ -16,7 +16,7 @@ from sqlalchemy import func, tuple_
 from sqlalchemy.exc import IntegrityError
 
 from models import MarketNight, MenuItem, Order, OrderItem, db  # importing models also registers every table class
-from queries import daily_summary, item_sales_today, queue_position, services_today, waiting_list
+from queries import call_next, daily_summary, item_sales_today, queue_position, services_today, waiting_list
 
 load_dotenv()
 
@@ -272,7 +272,11 @@ def staff_dashboard():
     for menu_item_id, total in rows:
         to_cook[menu_item_id] = int(total)
 
-    waiting = db.session.scalar(db.select(func.count()).select_from(Order).where(Order.status == "received"))
+    waiting_stmt = db.select(func.count()).select_from(Order).where(Order.status == "received")
+    if service_id is not None:
+        waiting_stmt = waiting_stmt.where(Order.items.any(OrderItem.menu_item_id == service_id))
+    waiting = db.session.scalar(waiting_stmt)
+    
     return render_template("staff.html", queue=queue, services=menu, selected=service_id,
                            to_cook=to_cook, waiting=waiting)
 
@@ -283,21 +287,11 @@ def back_to_dashboard():
 
 @app.post("/staff/start-next")
 def start_next():
-    # skip_locked: if two staff press the button at the same moment, each gets a different order
-    stmt = (
-        db.select(Order)
-        .where(Order.status == "received")
-        .order_by(Order.created_at, Order.id)
-        .limit(1)
-        .with_for_update(skip_locked=True)
-    )
-    order = db.session.scalar(stmt)
+    service_id = request.form.get("service_id", type=int)
+    order = call_next(service_id)
     if order is None:
-        flash("No orders are waiting.", "info")
+        flash("No orders are waiting" + (" for that item." if service_id else "."), "info")
     else:
-        order.status = "preparing"
-        order.called_at = func.now()
-        db.session.commit()
         flash(f"Order #{order.order_no} ({order.customer_name}) is now preparing.", "info")
     return back_to_dashboard()
 

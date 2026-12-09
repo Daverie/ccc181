@@ -1,6 +1,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from sqlalchemy import Index, text
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import (
@@ -64,7 +65,7 @@ class Order(db.Model):
     submit_token: Mapped[uuid.UUID] = mapped_column(Uuid, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     called_at: Mapped[datetime | None] = mapped_column(db.DateTime(timezone=True))
-    
+
     night: Mapped["MarketNight"] = relationship(back_populates="orders")
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", passive_deletes=True
@@ -76,15 +77,15 @@ class Order(db.Model):
         return sum((line.quantity * line.unit_price for line in self.items), Decimal(0))
 
     __table_args__ = (
-        UniqueConstraint("night_id", "order_no", name="uq_orders_night_order_no"),
-        CheckConstraint("order_no > 0", name="ck_orders_order_no"),
-        CheckConstraint("length(btrim(customer_name)) > 0", name="ck_orders_customer_name"),
-        CheckConstraint(
-            "status IN ('received', 'preparing', 'ready', 'picked up', 'cancelled', 'no-show')",
-            name="ck_orders_status",
-        ),
-        Index("orders_queue_idx", "night_id", "status", "created_at"),
-    )
+    db.UniqueConstraint("night_id", "order_no"),
+    Index(
+        "ix_orders_active_queue",
+        "created_at",
+        "id",
+        postgresql_where=text("status IN ('received', 'preparing', 'ready')"),
+    ),
+    Index("ix_orders_created_at", "created_at"),
+)
 
 
 class OrderItem(db.Model):
@@ -93,7 +94,7 @@ class OrderItem(db.Model):
     __tablename__ = "order_items"
 
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True)
-    menu_item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id", ondelete="RESTRICT"), primary_key=True)
+    menu_item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id", ondelete="RESTRICT"), primary_key=True, index=True)
     quantity: Mapped[int]
     unit_price: Mapped[Decimal] = mapped_column(Numeric(8, 2))  # the price on that night
 
