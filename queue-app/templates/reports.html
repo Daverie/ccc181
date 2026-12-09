@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Reports · SkewerQ{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Reports</h1>
+    <p class="text-body-secondary mb-0">Daily performance, menu item volume, and wait times.</p>
+  </div>
+  <a href="{{ url_for('staff_dashboard') }}">&larr; Back to the kitchen</a>
+</div>
+
+<div class="table-responsive mb-4">
+  <table class="table table-hover align-middle">
+    <caption class="caption-top fw-semibold">Last 7 days</caption>
+    <thead>
+      <tr>
+        <th scope="col">Day</th>
+        <th scope="col">Joined</th>
+        <th scope="col">Picked up</th>
+        <th scope="col">No-show</th>
+        <th scope="col">Cancelled</th>
+        <th scope="col">Served %</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in days %}
+        <tr>
+          <th scope="row">{{ d.day }}</th>
+          <td>{{ d.joined }}</td>
+          <td>{{ d.served }}</td>
+          <td>{{ d.no_show }}</td>
+          <td>{{ d.left_queue }}</td>
+          <td>{{ d.served_pct }}%</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="6" class="text-center py-4 text-body-secondary">
+            No orders yet. Numbers will appear here once customers start ordering.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="table-responsive mb-4">
+  <table class="table table-hover align-middle">
+    <caption class="caption-top fw-semibold">Today by menu item</caption>
+    <thead>
+      <tr>
+        <th scope="col">Menu item</th>
+        <th scope="col">Orders</th>
+        <th scope="col">Average wait</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in services %}
+        <tr>
+          <th scope="row">{{ s.name }}</th>
+          <td>{{ s.tickets }}</td>
+          <td>
+            {% if s.avg_wait is not none %}
+              {{ (s.avg_wait.total_seconds() // 60)|int }} min
+            {% else %}
+              &mdash;
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="3" class="text-center py-4 text-body-secondary">
+            No menu items yet.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="table-responsive mb-4">
+  <table class="table table-hover align-middle">
+    <caption class="caption-top fw-semibold">Lyn's grill check: sticks &amp; revenue sold today (excluding cancelled)</caption>
+    <thead>
+      <tr>
+        <th scope="col">Menu item</th>
+        <th scope="col">Quantity sold</th>
+        <th scope="col">Revenue</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in item_sales %}
+        <tr>
+          <th scope="row">{{ item.name }}</th>
+          <td>{{ item.qty_sold }}</td>
+          <td>{{ item.revenue|peso }}</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="3" class="text-center py-4 text-body-secondary">
+            No items sold today yet.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

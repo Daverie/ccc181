@@ -1,0 +1,528 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-5678-90ab-cdef-111122223333",
+    "name": "SkewerQ",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:5000" },
+    { "key": "service_id", "value": "1" },
+    { "key": "ticket_id", "value": "1" },
+    { "key": "menu_item_id", "value": "1" },
+    { "key": "new_item_name", "value": "Test Skewer" }
+  ],
+  "item": [
+    {
+      "name": "1. List services (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns active menu items', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.be.an('array').that.is.not.empty;",
+              "  pm.collectionVariables.set('service_id', body[0].id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/services"
+      }
+    },
+    {
+      "name": "2. Services wrong method (405)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 405', () => pm.response.to.have.status(405));",
+              "pm.test('returns JSON error shape', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(405);",
+              "  pm.expect(body).to.have.property('title');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/v1/services"
+      }
+    },
+    {
+      "name": "3. Create order (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('has Location header', () => pm.response.to.have.header('Location'));",
+              "pm.test('returns received order', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql('received');",
+              "  pm.collectionVariables.set('ticket_id', body.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer_name\": \"Paolo\",\n  \"note\": \"Extra spicy\",\n  \"items\": [{ \"menu_item_id\": {{service_id}}, \"quantity\": 2 }]\n}"
+        },
+        "url": "{{base_url}}/api/v1/tickets"
+      }
+    },
+    {
+      "name": "4. Create order invalid fields (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('names bad fields', () => {",
+              "  const errors = pm.response.json().errors;",
+              "  pm.expect(errors).to.have.property('customer_name');",
+              "  pm.expect(errors).to.have.property('items[0].menu_item_id');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer_name\": \"\",\n  \"items\": [{ \"menu_item_id\": 999999, \"quantity\": 0 }]\n}"
+        },
+        "url": "{{base_url}}/api/v1/tickets"
+      }
+    },
+    {
+      "name": "5. List orders (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns paginated envelope', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.items).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(body.total).to.be.at.least(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/tickets?status=received&limit=10"
+      }
+    },
+    {
+      "name": "6. List orders bad status (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('returns JSON error', () => {",
+              "  pm.expect(pm.response.json().title).to.include('Unknown status');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/tickets?status=nope"
+      }
+    },
+    {
+      "name": "7. Get order by id (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns matching order', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.id).to.eql(pm.collectionVariables.get('ticket_id'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+      }
+    },
+    {
+      "name": "8. Get missing order (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('returns JSON 404', () => pm.expect(pm.response.json().status).to.eql(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/tickets/999999"
+      }
+    },
+    {
+      "name": "9. Call next order (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('moves order to preparing', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql('preparing');",
+              "  pm.expect(body.called_at).to.not.be.null;",
+              "  pm.collectionVariables.set('ticket_id', body.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/services/{{service_id}}/call-next"
+      }
+    },
+    {
+      "name": "10. Call next unknown service (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/services/999999/call-next"
+      }
+    },
+    {
+      "name": "11. Update order disallowed transition (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('explains invalid transition', () => {",
+              "  pm.expect(pm.response.json().title).to.include('Cannot go from');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"picked up\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+      }
+    },
+    {
+      "name": "12. Update order mark ready (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('status is now ready', () => {",
+              "  pm.expect(pm.response.json().status).to.eql('ready');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"ready\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+      }
+    },
+    {
+      "name": "13. Delete order (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+      }
+    },
+    {
+      "name": "14. Delete order again (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+      }
+    },
+    {
+      "name": "15. List menu items (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns array of menu items', () => {",
+              "  pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/menu-items"
+      }
+    },
+    {
+      "name": "16. Menu items wrong method (405)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 405', () => pm.response.to.have.status(405));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/v1/menu-items"
+      }
+    },
+    {
+      "name": "17. Create menu item (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('new_item_name', 'Test Skewer ' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('has Location header', () => pm.response.to.have.header('Location'));",
+              "pm.test('saves new menu_item_id', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.is_available).to.eql(true);",
+              "  pm.collectionVariables.set('menu_item_id', body.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{new_item_name}}\",\n  \"price\": 25.00\n}"
+        },
+        "url": "{{base_url}}/api/v1/menu-items"
+      }
+    },
+    {
+      "name": "18. Create menu item invalid price (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('names price field', () => {",
+              "  pm.expect(pm.response.json().errors).to.have.property('price');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Bad Price Item\",\n  \"price\": -5\n}"
+        },
+        "url": "{{base_url}}/api/v1/menu-items"
+      }
+    },
+    {
+      "name": "19. Get menu item by id (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('matches menu_item_id', () => {",
+              "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('menu_item_id'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/menu-items/{{menu_item_id}}"
+      }
+    },
+    {
+      "name": "20. Get missing menu item (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/menu-items/999999"
+      }
+    },
+    {
+      "name": "21. Update menu item mark sold out (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('sets is_available to false', () => {",
+              "  pm.expect(pm.response.json().is_available).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_available\": false\n}"
+        },
+        "url": "{{base_url}}/api/v1/menu-items/{{menu_item_id}}"
+      }
+    },
+    {
+      "name": "22. Update menu item invalid boolean (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('names is_available field', () => {",
+              "  pm.expect(pm.response.json().errors).to.have.property('is_available');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_available\": \"nope\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/menu-items/{{menu_item_id}}"
+      }
+    }
+  ]
+}

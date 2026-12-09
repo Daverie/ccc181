@@ -1,0 +1,818 @@
+{
+	"id": "1401581d-6a1b-46b3-9631-d6e28601a929",
+	"name": "SkewerQ",
+	"timestamp": "2026-12-09T04:27:33.699Z",
+	"collection_id": "60789530-b0fa5588-0f3f-4e91-9083-d266d1324ac0",
+	"folder_id": 0,
+	"environment_id": "0",
+	"totalPass": 28,
+	"delay": 0,
+	"persist": true,
+	"status": "finished",
+	"startedAt": "2026-12-09T04:27:30.857Z",
+	"totalFail": 13,
+	"results": [
+		{
+			"id": "adaacda3-742c-4a37-87da-1dad4b12d24d",
+			"name": "1. List services (200)",
+			"url": "http://127.0.0.1:5000/api/v1/services",
+			"time": 144,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"returns active menu items": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns active menu items": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				144
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"returns active menu items": true
+				}
+			]
+		},
+		{
+			"id": "befdc288-cda5-4cdc-807c-19946245cac8",
+			"name": "2. Services wrong method (405)",
+			"url": "http://127.0.0.1:5000/api/v1/services",
+			"time": 5,
+			"responseCode": {
+				"code": 405,
+				"name": "METHOD NOT ALLOWED"
+			},
+			"tests": {
+				"status is 405": true,
+				"returns JSON error shape": true
+			},
+			"testPassFailCounts": {
+				"status is 405": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns JSON error shape": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"status is 405": true,
+					"returns JSON error shape": true
+				}
+			]
+		},
+		{
+			"id": "0bc3c000-89da-48c4-b907-24067e6e7f99",
+			"name": "3. Create order (201)",
+			"url": "http://127.0.0.1:5000/api/v1/tickets",
+			"time": 19,
+			"responseCode": {
+				"code": 422,
+				"name": "UNPROCESSABLE ENTITY"
+			},
+			"tests": {
+				"status is 201": false,
+				"has Location header": false,
+				"returns received order": false
+			},
+			"testPassFailCounts": {
+				"status is 201": {
+					"pass": 0,
+					"fail": 1
+				},
+				"has Location header": {
+					"pass": 0,
+					"fail": 1
+				},
+				"returns received order": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				19
+			],
+			"allTests": [
+				{
+					"status is 201": false,
+					"has Location header": false,
+					"returns received order": false
+				}
+			]
+		},
+		{
+			"id": "d746cd41-3e85-4151-b30d-5a7655253450",
+			"name": "4. Create order invalid fields (422)",
+			"url": "http://127.0.0.1:5000/api/v1/tickets",
+			"time": 11,
+			"responseCode": {
+				"code": 422,
+				"name": "UNPROCESSABLE ENTITY"
+			},
+			"tests": {
+				"status is 422": true,
+				"names bad fields": true
+			},
+			"testPassFailCounts": {
+				"status is 422": {
+					"pass": 1,
+					"fail": 0
+				},
+				"names bad fields": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				11
+			],
+			"allTests": [
+				{
+					"status is 422": true,
+					"names bad fields": true
+				}
+			]
+		},
+		{
+			"id": "752c11c7-ea11-4cce-8830-1e6a8d1feeff",
+			"name": "5. List orders (200)",
+			"url": "http://127.0.0.1:5000/api/v1/tickets?status=received&limit=10",
+			"time": 87,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"returns paginated envelope": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns paginated envelope": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				87
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"returns paginated envelope": true
+				}
+			]
+		},
+		{
+			"id": "763f77ce-c638-450c-a2ad-8a00420af73a",
+			"name": "6. List orders bad status (400)",
+			"url": "http://127.0.0.1:5000/api/v1/tickets?status=nope",
+			"time": 5,
+			"responseCode": {
+				"code": 400,
+				"name": "BAD REQUEST"
+			},
+			"tests": {
+				"status is 400": true,
+				"returns JSON error": true
+			},
+			"testPassFailCounts": {
+				"status is 400": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns JSON error": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"status is 400": true,
+					"returns JSON error": true
+				}
+			]
+		},
+		{
+			"id": "4e5ffd77-636d-4ff4-bccf-618e1c93e222",
+			"name": "7. Get order by id (200)",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/1",
+			"time": 57,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 200": false,
+				"returns matching order": false
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 0,
+					"fail": 1
+				},
+				"returns matching order": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				57
+			],
+			"allTests": [
+				{
+					"status is 200": false,
+					"returns matching order": false
+				}
+			]
+		},
+		{
+			"id": "cd2ee0c2-0227-42fd-8dda-5be699264f4e",
+			"name": "8. Get missing order (404)",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/999999",
+			"time": 12,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 404": true,
+				"returns JSON 404": false
+			},
+			"testPassFailCounts": {
+				"status is 404": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns JSON 404": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				12
+			],
+			"allTests": [
+				{
+					"status is 404": true,
+					"returns JSON 404": false
+				}
+			]
+		},
+		{
+			"id": "5e5a5e4e-3813-4bc5-bd10-a968b3701d32",
+			"name": "9. Call next order (200)",
+			"url": "http://127.0.0.1:5000/api/v1/services/1/call-next",
+			"time": 24,
+			"responseCode": {
+				"code": 409,
+				"name": "CONFLICT"
+			},
+			"tests": {
+				"status is 200": false,
+				"moves order to preparing": false
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 0,
+					"fail": 1
+				},
+				"moves order to preparing": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				24
+			],
+			"allTests": [
+				{
+					"status is 200": false,
+					"moves order to preparing": false
+				}
+			]
+		},
+		{
+			"id": "701752e7-0d40-4a76-a546-0dc8e47a55d0",
+			"name": "10. Call next unknown service (404)",
+			"url": "http://127.0.0.1:5000/api/v1/services/999999/call-next",
+			"time": 14,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 404": true
+			},
+			"testPassFailCounts": {
+				"status is 404": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				14
+			],
+			"allTests": [
+				{
+					"status is 404": true
+				}
+			]
+		},
+		{
+			"id": "61298524-a71e-4f97-83ce-c03197cc1de5",
+			"name": "11. Update order disallowed transition (409)",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/1",
+			"time": 18,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 409": false,
+				"explains invalid transition": false
+			},
+			"testPassFailCounts": {
+				"status is 409": {
+					"pass": 0,
+					"fail": 1
+				},
+				"explains invalid transition": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				18
+			],
+			"allTests": [
+				{
+					"status is 409": false,
+					"explains invalid transition": false
+				}
+			]
+		},
+		{
+			"id": "91deedd0-220c-45b5-8488-164657b316c1",
+			"name": "12. Update order mark ready (200)",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/1",
+			"time": 24,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 200": false,
+				"status is now ready": false
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 0,
+					"fail": 1
+				},
+				"status is now ready": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				24
+			],
+			"allTests": [
+				{
+					"status is 200": false,
+					"status is now ready": false
+				}
+			]
+		},
+		{
+			"id": "93c2587f-3c01-4983-a1a2-7534c2a6dab6",
+			"name": "13. Delete order (204)",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/1",
+			"time": 14,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 204": false
+			},
+			"testPassFailCounts": {
+				"status is 204": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				14
+			],
+			"allTests": [
+				{
+					"status is 204": false
+				}
+			]
+		},
+		{
+			"id": "ad4adfbd-e8fd-479d-955f-788109b9309c",
+			"name": "14. Delete order again (404)",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/1",
+			"time": 9,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 404": true
+			},
+			"testPassFailCounts": {
+				"status is 404": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				9
+			],
+			"allTests": [
+				{
+					"status is 404": true
+				}
+			]
+		},
+		{
+			"id": "b0668f82-5c3c-4768-b34b-4a416d947ce8",
+			"name": "15. List menu items (200)",
+			"url": "http://127.0.0.1:5000/api/v1/menu-items",
+			"time": 15,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"returns array of menu items": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns array of menu items": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				15
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"returns array of menu items": true
+				}
+			]
+		},
+		{
+			"id": "a7b0a815-91bb-4a46-9d93-3c8e9cf7c1ba",
+			"name": "16. Menu items wrong method (405)",
+			"url": "http://127.0.0.1:5000/api/v1/menu-items",
+			"time": 6,
+			"responseCode": {
+				"code": 405,
+				"name": "METHOD NOT ALLOWED"
+			},
+			"tests": {
+				"status is 405": true
+			},
+			"testPassFailCounts": {
+				"status is 405": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				6
+			],
+			"allTests": [
+				{
+					"status is 405": true
+				}
+			]
+		},
+		{
+			"id": "ebeed94f-ab00-4a00-86d9-63ec236987f8",
+			"name": "17. Create menu item (201)",
+			"url": "http://127.0.0.1:5000/api/v1/menu-items",
+			"time": 45,
+			"responseCode": {
+				"code": 201,
+				"name": "CREATED"
+			},
+			"tests": {
+				"status is 201": true,
+				"has Location header": true,
+				"saves new menu_item_id": true
+			},
+			"testPassFailCounts": {
+				"status is 201": {
+					"pass": 1,
+					"fail": 0
+				},
+				"has Location header": {
+					"pass": 1,
+					"fail": 0
+				},
+				"saves new menu_item_id": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				45
+			],
+			"allTests": [
+				{
+					"status is 201": true,
+					"has Location header": true,
+					"saves new menu_item_id": true
+				}
+			]
+		},
+		{
+			"id": "90386510-3e31-4652-bdfd-f64a6a1983f0",
+			"name": "18. Create menu item invalid price (422)",
+			"url": "http://127.0.0.1:5000/api/v1/menu-items",
+			"time": 13,
+			"responseCode": {
+				"code": 422,
+				"name": "UNPROCESSABLE ENTITY"
+			},
+			"tests": {
+				"status is 422": true,
+				"names price field": true
+			},
+			"testPassFailCounts": {
+				"status is 422": {
+					"pass": 1,
+					"fail": 0
+				},
+				"names price field": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				13
+			],
+			"allTests": [
+				{
+					"status is 422": true,
+					"names price field": true
+				}
+			]
+		},
+		{
+			"id": "9ea457a3-7a97-49f7-bfb7-013261294cad",
+			"name": "19. Get menu item by id (200)",
+			"url": "http://127.0.0.1:5000/api/v1/menu-items/5",
+			"time": 12,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"matches menu_item_id": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"matches menu_item_id": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				12
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"matches menu_item_id": true
+				}
+			]
+		},
+		{
+			"id": "de8c5d27-1234-4033-9e88-a4c6b43bd1c8",
+			"name": "20. Get missing menu item (404)",
+			"url": "http://127.0.0.1:5000/api/v1/menu-items/999999",
+			"time": 9,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 404": true
+			},
+			"testPassFailCounts": {
+				"status is 404": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				9
+			],
+			"allTests": [
+				{
+					"status is 404": true
+				}
+			]
+		},
+		{
+			"id": "b886d972-ae94-4c9d-aa8e-54924bb6f9e3",
+			"name": "21. Update menu item mark sold out (200)",
+			"url": "http://127.0.0.1:5000/api/v1/menu-items/5",
+			"time": 18,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"sets is_available to false": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"sets is_available to false": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				18
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"sets is_available to false": true
+				}
+			]
+		},
+		{
+			"id": "0faba7ac-58cb-4d84-a62f-91ec45a70d64",
+			"name": "22. Update menu item invalid boolean (422)",
+			"url": "http://127.0.0.1:5000/api/v1/menu-items/5",
+			"time": 9,
+			"responseCode": {
+				"code": 422,
+				"name": "UNPROCESSABLE ENTITY"
+			},
+			"tests": {
+				"status is 422": true,
+				"names is_available field": true
+			},
+			"testPassFailCounts": {
+				"status is 422": {
+					"pass": 1,
+					"fail": 0
+				},
+				"names is_available field": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				9
+			],
+			"allTests": [
+				{
+					"status is 422": true,
+					"names is_available field": true
+				}
+			]
+		}
+	],
+	"count": 1,
+	"totalTime": 570,
+	"collection": {
+		"requests": [
+			{
+				"id": "adaacda3-742c-4a37-87da-1dad4b12d24d",
+				"method": "GET"
+			},
+			{
+				"id": "befdc288-cda5-4cdc-807c-19946245cac8",
+				"method": "DELETE"
+			},
+			{
+				"id": "0bc3c000-89da-48c4-b907-24067e6e7f99",
+				"method": "POST"
+			},
+			{
+				"id": "d746cd41-3e85-4151-b30d-5a7655253450",
+				"method": "POST"
+			},
+			{
+				"id": "752c11c7-ea11-4cce-8830-1e6a8d1feeff",
+				"method": "GET"
+			},
+			{
+				"id": "763f77ce-c638-450c-a2ad-8a00420af73a",
+				"method": "GET"
+			},
+			{
+				"id": "4e5ffd77-636d-4ff4-bccf-618e1c93e222",
+				"method": "GET"
+			},
+			{
+				"id": "cd2ee0c2-0227-42fd-8dda-5be699264f4e",
+				"method": "GET"
+			},
+			{
+				"id": "5e5a5e4e-3813-4bc5-bd10-a968b3701d32",
+				"method": "POST"
+			},
+			{
+				"id": "701752e7-0d40-4a76-a546-0dc8e47a55d0",
+				"method": "POST"
+			},
+			{
+				"id": "61298524-a71e-4f97-83ce-c03197cc1de5",
+				"method": "PATCH"
+			},
+			{
+				"id": "91deedd0-220c-45b5-8488-164657b316c1",
+				"method": "PATCH"
+			},
+			{
+				"id": "93c2587f-3c01-4983-a1a2-7534c2a6dab6",
+				"method": "DELETE"
+			},
+			{
+				"id": "ad4adfbd-e8fd-479d-955f-788109b9309c",
+				"method": "DELETE"
+			},
+			{
+				"id": "b0668f82-5c3c-4768-b34b-4a416d947ce8",
+				"method": "GET"
+			},
+			{
+				"id": "a7b0a815-91bb-4a46-9d93-3c8e9cf7c1ba",
+				"method": "DELETE"
+			},
+			{
+				"id": "ebeed94f-ab00-4a00-86d9-63ec236987f8",
+				"method": "POST"
+			},
+			{
+				"id": "90386510-3e31-4652-bdfd-f64a6a1983f0",
+				"method": "POST"
+			},
+			{
+				"id": "9ea457a3-7a97-49f7-bfb7-013261294cad",
+				"method": "GET"
+			},
+			{
+				"id": "de8c5d27-1234-4033-9e88-a4c6b43bd1c8",
+				"method": "GET"
+			},
+			{
+				"id": "b886d972-ae94-4c9d-aa8e-54924bb6f9e3",
+				"method": "PATCH"
+			},
+			{
+				"id": "0faba7ac-58cb-4d84-a62f-91ec45a70d64",
+				"method": "PATCH"
+			}
+		]
+	}
+}

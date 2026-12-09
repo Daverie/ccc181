@@ -5,10 +5,10 @@
 {% block content %}
 {# One small POST form per action. A plain link would let a browser prefetch or a refresh change an order. #}
 {% macro action_form(t, action, label, btn_class, aria) %}
-  <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action=action) }}">
-    {% if selected %}<input type="hidden" name="service_id" value="{{ selected }}">{% endif %}
-    <button type="submit" class="btn {{ btn_class }}" aria-label="{{ aria }}">{{ label }}</button>
-  </form>
+<form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action=action) }}">
+  {% if selected %}<input type="hidden" name="service_id" value="{{ selected }}">{% endif %}
+  <button type="submit" class="btn {{ btn_class }}" aria-label="{{ aria }}">{{ label }}</button>
+</form>
 {% endmacro %}
 
 <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
@@ -17,6 +17,7 @@
     <p class="text-body-secondary mb-0">Oldest orders first. The page refreshes every 5 seconds.</p>
   </div>
   <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('staff_reports') }}">Reports</a>
     <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('menu_list') }}">Manage menu</a>
     <form method="post" action="{{ url_for('start_next') }}">
       {% if selected %}<input type="hidden" name="service_id" value="{{ selected }}">{% endif %}
@@ -32,9 +33,10 @@
   <h2 id="to-cook-title" class="h6 mb-2">★ Still to cook</h2>
   <ul class="list-inline mb-0">
     {% for s in services %}
-      <li class="list-inline-item">
-        <span class="badge fs-6 {{ 'text-bg-warning' if to_cook[s.id] else 'text-bg-light border' }}">{{ s.name }} × {{ to_cook[s.id] }}</span>
-      </li>
+    <li class="list-inline-item">
+      <span class="badge fs-6 {{ 'text-bg-warning' if to_cook[s.id] else 'text-bg-light border' }}">{{ s.name }} × {{
+        to_cook[s.id] }}</span>
+    </li>
     {% endfor %}
   </ul>
 </section>
@@ -45,7 +47,7 @@
     <select id="service_id" name="service_id" class="form-select">
       <option value="">All items</option>
       {% for s in services %}
-        <option value="{{ s.id }}" {% if selected == s.id %}selected{% endif %}>{{ s.name }}</option>
+      <option value="{{ s.id }}" {% if selected==s.id %}selected{% endif %}>{{ s.name }}</option>
       {% endfor %}
     </select>
   </div>
@@ -69,45 +71,50 @@
     </thead>
     <tbody>
       {% for t in queue %}
-        <tr>
-          <th scope="row">#{{ t.order_no }}</th>
-          <td>{{ t.customer_name }}</td>
-          <td>
-            <ul class="list-unstyled mb-0">
-              {% for line in t.items %}<li>{{ line.quantity }} × {{ line.menu_item.name }}</li>{% endfor %}
-            </ul>
-            {% if t.note %}<p class="order-note mb-0 mt-1">Note: {{ t.note }}</p>{% endif %}
-          </td>
-          <td><span class="badge fs-6 {{ STATUS_BADGE[t.status] }}">{{ t.status|capitalize }}</span></td>
-          <td>{{ t.created_at|local }}</td>
-          <td>
-            <div class="d-flex flex-wrap gap-2">
-              {% if t.status == 'received' %}
-                {{ action_form(t, 'start', 'Start', 'btn-primary', 'Start preparing order ' ~ t.order_no) }}
-                {{ action_form(t, 'cancel', 'Cancel', 'btn-outline-secondary', 'Cancel order ' ~ t.order_no) }}
-              {% elif t.status == 'preparing' %}
-                {{ action_form(t, 'ready', 'Mark ready', 'btn-primary', 'Mark order ' ~ t.order_no ~ ' as ready') }}
-                {{ action_form(t, 'cancel', 'Cancel', 'btn-outline-secondary', 'Cancel order ' ~ t.order_no) }}
-              {% elif t.status == 'ready' %}
-                {{ action_form(t, 'pickup', 'Picked up', 'btn-success', 'Mark order ' ~ t.order_no ~ ' as picked up') }}
-                {{ action_form(t, 'no-show', 'No-show', 'btn-outline-danger', 'Mark order ' ~ t.order_no ~ ' as no-show') }}
-              {% endif %}
-              {# Hard delete cannot be undone, so main.js asks first (data-confirm). #}
-              <form method="post" action="{{ url_for('delete_ticket', ticket_id=t.id) }}"
-                    data-confirm="Delete order #{{ t.order_no }}? This cannot be undone.">
-                {% if selected %}<input type="hidden" name="service_id" value="{{ selected }}">{% endif %}
-                <button type="submit" class="btn btn-danger" aria-label="Delete order {{ t.order_no }}">Delete</button>
-              </form>
-            </div>
-          </td>
-        </tr>
+      <tr>
+        <th scope="row">#{{ t.order_no }}</th>
+        <td>{{ t.customer_name }}</td>
+        <td>
+          <ul class="list-unstyled mb-0">
+            {% for line in t.lines %}<li>{{ line.quantity }} × {{ line.name }}</li>{% endfor %}
+          </ul>
+          {% if t.note %}<p class="order-note mb-0 mt-1">Note: {{ t.note }}</p>{% endif %}
+        </td>
+        <td>
+          <span class="badge fs-6 {{ STATUS_BADGE[t.status] }}">{{ t.status|capitalize }}</span>
+          {% if t.waiting_long %}
+          <span class="badge text-bg-danger ms-1">Waiting long</span>
+          {% endif %}
+        </td>
+        <td>{{ t.created_at|local }}</td>
+        <td>
+          <div class="d-flex flex-wrap gap-2">
+            {% if t.status == 'received' %}
+            {{ action_form(t, 'start', 'Start', 'btn-primary', 'Start preparing order ' ~ t.order_no) }}
+            {{ action_form(t, 'cancel', 'Cancel', 'btn-outline-secondary', 'Cancel order ' ~ t.order_no) }}
+            {% elif t.status == 'preparing' %}
+            {{ action_form(t, 'ready', 'Mark ready', 'btn-primary', 'Mark order ' ~ t.order_no ~ ' as ready') }}
+            {{ action_form(t, 'cancel', 'Cancel', 'btn-outline-secondary', 'Cancel order ' ~ t.order_no) }}
+            {% elif t.status == 'ready' %}
+            {{ action_form(t, 'pickup', 'Picked up', 'btn-success', 'Mark order ' ~ t.order_no ~ ' as picked up') }}
+            {{ action_form(t, 'no-show', 'No-show', 'btn-outline-danger', 'Mark order ' ~ t.order_no ~ ' as no-show') }}
+            {% endif %}
+            {# Hard delete cannot be undone, so main.js asks first (data-confirm). #}
+            <form method="post" action="{{ url_for('delete_ticket', ticket_id=t.id) }}"
+              data-confirm="Delete order #{{ t.order_no }}? This cannot be undone.">
+              {% if selected %}<input type="hidden" name="service_id" value="{{ selected }}">{% endif %}
+              <button type="submit" class="btn btn-danger" aria-label="Delete order {{ t.order_no }}">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
       {% else %}
-        <tr>
-          <td colspan="6" class="text-center py-4">
-            {% if selected %}No active orders contain that item. Choose "All items" to see everything.
-            {% else %}No orders right now. Time to restock the grill.{% endif %}
-          </td>
-        </tr>
+      <tr>
+        <td colspan="6" class="text-center py-4">
+          {% if selected %}No active orders contain that item. Choose "All items" to see everything.
+          {% else %}No orders right now. Time to restock the grill.{% endif %}
+        </td>
+      </tr>
       {% endfor %}
     </tbody>
   </table>
@@ -116,19 +123,19 @@
 <h2 class="h5 mt-4">Menu availability</h2>
 <ul class="list-group">
   {% for s in services %}
-    <li class="list-group-item d-flex justify-content-between align-items-center">
-      <span>
-        <span class="{{ 'text-decoration-line-through text-body-secondary' if not s.is_available }}">{{ s.name }}</span>
-        {% if not s.is_active %}<span class="badge text-bg-secondary ms-1">Off the menu</span>{% endif %}
-      </span>
-      <form method="post" action="{{ url_for('toggle_service', service_id=s.id) }}">
-        {% if selected %}<input type="hidden" name="service_id" value="{{ selected }}">{% endif %}
-        <button type="submit" class="btn btn-outline-secondary btn-sm"
-                aria-label="{{ 'Mark ' ~ s.name ~ ' as available' if not s.is_available else 'Mark ' ~ s.name ~ ' as sold out' }}">
-          {{ 'Mark available' if not s.is_available else 'Mark sold out' }}
-        </button>
-      </form>
-    </li>
+  <li class="list-group-item d-flex justify-content-between align-items-center">
+    <span>
+      <span class="{{ 'text-decoration-line-through text-body-secondary' if not s.is_available }}">{{ s.name }}</span>
+      {% if not s.is_active %}<span class="badge text-bg-secondary ms-1">Off the menu</span>{% endif %}
+    </span>
+    <form method="post" action="{{ url_for('toggle_service', service_id=s.id) }}">
+      {% if selected %}<input type="hidden" name="service_id" value="{{ selected }}">{% endif %}
+      <button type="submit" class="btn btn-outline-secondary btn-sm"
+        aria-label="{{ 'Mark ' ~ s.name ~ ' as available' if not s.is_available else 'Mark ' ~ s.name ~ ' as sold out' }}">
+        {{ 'Mark available' if not s.is_available else 'Mark sold out' }}
+      </button>
+    </form>
+  </li>
   {% endfor %}
 </ul>
 {% endblock %}

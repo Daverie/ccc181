@@ -16,6 +16,7 @@ from sqlalchemy import func, tuple_
 from sqlalchemy.exc import IntegrityError
 
 from models import MarketNight, MenuItem, Order, OrderItem, db  # importing models also registers every table class
+from queries import call_next, daily_summary, item_sales_today, queue_position, services_today, waiting_list
 
 load_dotenv()
 
@@ -26,6 +27,9 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+
+from api import api
+app.register_blueprint(api)
 
 # The order every ticket moves through, one tap at a time.
 STATUSES = ["received", "preparing", "ready", "picked up"]
@@ -92,23 +96,6 @@ def get_or_create_night():
 
 def order_by_token(token):
     return db.session.scalar(db.select(Order).filter_by(submit_token=token))
-
-
-def people_ahead(order):
-    """Count orders tonight that are still waiting for the kitchen and arrived before this one.
-
-    Nothing is stored for this: the database counts it each time, so it is always right.
-    """
-    stmt = (
-        db.select(func.count())
-        .select_from(Order)
-        .where(
-            Order.night_id == order.night_id,
-            Order.status.in_(("received", "preparing")),
-            tuple_(Order.created_at, Order.id) < tuple_(order.created_at, order.id),
-        )
-    )
-    return db.session.scalar(stmt)
 
 
 PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
@@ -229,15 +216,16 @@ def join():
 
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
-    order = db.get_or_404(Order, ticket_id)  # a 404 page for an order that does not exist
-    return render_template("ticket.html", ticket=order, ahead=people_ahead(order))
+    t = db.get_or_404(Order, ticket_id)
+    position, in_line = queue_position(t.id)
+    return render_template("ticket.html", ticket=t, position=position, in_line=in_line)
 
 
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
-    order = db.get_or_404(Order, ticket_id)
-    ahead = people_ahead(order)
-    return {"status": order.status, "ahead": ahead, "wait_minutes": (ahead + 1) * 4}
+    t = db.get_or_404(Order, ticket_id)
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line}
 
 
 @app.post("/queue/<int:ticket_id>/leave")
@@ -256,7 +244,9 @@ def leave(ticket_id):
 
 
 @app.errorhandler(404)
-def not_found(error):
+def not_found(e):
+    if request.path.startswith("/api/v1"):
+        return {"status": 404, "title": "Not Found"}, 404
     return render_template("404.html"), 404
 
 
@@ -273,14 +263,7 @@ TRANSITIONS = {
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    stmt = (
-        db.select(Order)
-        .where(Order.status.in_(("received", "preparing", "ready")))
-        .order_by(Order.created_at, Order.id)
-    )
-    if service_id:
-        stmt = stmt.where(Order.items.any(OrderItem.menu_item_id == service_id))
-    queue = db.session.scalars(stmt).all()
+    queue = waiting_list(service_id)  # one query: orders, their items and names together
 
     # ★ Still to cook: how many of each menu item are in orders that are not ready yet
     menu = all_menu_items()
@@ -294,7 +277,11 @@ def staff_dashboard():
     for menu_item_id, total in rows:
         to_cook[menu_item_id] = int(total)
 
-    waiting = db.session.scalar(db.select(func.count()).select_from(Order).where(Order.status == "received"))
+    waiting_stmt = db.select(func.count()).select_from(Order).where(Order.status == "received")
+    if service_id is not None:
+        waiting_stmt = waiting_stmt.where(Order.items.any(OrderItem.menu_item_id == service_id))
+    waiting = db.session.scalar(waiting_stmt)
+    
     return render_template("staff.html", queue=queue, services=menu, selected=service_id,
                            to_cook=to_cook, waiting=waiting)
 
@@ -305,20 +292,11 @@ def back_to_dashboard():
 
 @app.post("/staff/start-next")
 def start_next():
-    # skip_locked: if two staff press the button at the same moment, each gets a different order
-    stmt = (
-        db.select(Order)
-        .where(Order.status == "received")
-        .order_by(Order.created_at, Order.id)
-        .limit(1)
-        .with_for_update(skip_locked=True)
-    )
-    order = db.session.scalar(stmt)
+    service_id = request.form.get("service_id", type=int)
+    order = call_next(service_id)
     if order is None:
-        flash("No orders are waiting.", "info")
+        flash("No orders are waiting" + (" for that item." if service_id else "."), "info")
     else:
-        order.status = "preparing"
-        db.session.commit()
         flash(f"Order #{order.order_no} ({order.customer_name}) is now preparing.", "info")
     return back_to_dashboard()
 
@@ -334,6 +312,8 @@ def staff_action(ticket_id, action):
         flash(f"Order #{order.order_no} is {order.status}, so that action is not available.", "warning")
     else:
         order.status = new_status
+        if new_status == "preparing" and order.called_at is None:
+            order.called_at = func.now()
         db.session.commit()
         flash(f"Order #{order.order_no} marked {new_status}.", "info")
     return back_to_dashboard()
@@ -434,6 +414,15 @@ def seed():
             db.session.add(MenuItem(name=name, price=Decimal(price)))
     db.session.commit()
     print("Menu items are ready.")
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+        item_sales=item_sales_today(),
+    )
 
 
 if __name__ == "__main__":
