@@ -63,7 +63,8 @@ class Order(db.Model):
     # A random code placed in the order form: the same form sent twice cannot make two orders.
     submit_token: Mapped[uuid.UUID] = mapped_column(Uuid, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
+    called_at: Mapped[datetime | None] = mapped_column(db.DateTime(timezone=True))
+    
     night: Mapped["MarketNight"] = relationship(back_populates="orders")
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", passive_deletes=True
