@@ -7,7 +7,8 @@
   <div class="col-12 col-md-8 col-lg-6">
     <section class="ticket-page card mb-3">
       <div class="card-body p-4">
-        <h1 class="display-1 fw-bold ticket-number mb-2"><span class="visually-hidden">Order number </span>#{{ ticket.order_no }}</h1>
+        <h1 class="display-1 fw-bold ticket-number mb-2"><span class="visually-hidden">Order number </span>#{{
+          ticket.order_no }}</h1>
 
         <p class="h5 mb-1">{{ ticket.customer_name }}</p>
         <p class="text-body-secondary small mb-3">Joined {{ ticket.created_at|local }}</p>
@@ -15,32 +16,33 @@
         <div id="live-status" aria-live="polite">
           <p class="mb-2">
             Status:
-            <span id="status-badge" class="badge fs-6 {{ STATUS_BADGE[ticket.status] }}">{{ ticket.status|capitalize }}</span>
+            <span id="status-badge" class="badge fs-6 {{ STATUS_BADGE[ticket.status] }}">{{ ticket.status|capitalize
+              }}</span>
           </p>
 
           <div id="status-message">
             {% if ticket.status == 'ready' %}
-              <p class="alert alert-success fw-bold fs-5 mb-3">READY! Show #{{ ticket.order_no }} at the counter.</p>
+            <p class="alert alert-success fw-bold fs-5 mb-3">READY! Show #{{ ticket.order_no }} at the counter.</p>
             {% elif ticket.status == 'picked up' %}
-              <p class="fs-5 mb-3">Enjoy your food. Thanks for ordering!</p>
+            <p class="fs-5 mb-3">Enjoy your food. Thanks for ordering!</p>
             {% elif ticket.status == 'cancelled' %}
-              <p class="fs-5 mb-3">This order was cancelled.</p>
+            <p class="fs-5 mb-3">This order was cancelled.</p>
             {% elif ticket.status == 'no-show' %}
-              <p class="fs-5 mb-3">This order was not collected. Ask at the counter if you are still here.</p>
+            <p class="fs-5 mb-3">This order was not collected. Ask at the counter if you are still here.</p>
             {% else %}
-              <p id="position-text" class="fs-4 fw-semibold mb-1">
-                {% if ahead == 0 %}You're next!
-                {% elif ahead == 1 %}1 person ahead of you
-                {% else %}{{ ahead }} people ahead of you{% endif %}
-              </p>
-              <p id="wait-text" class="text-body-secondary mb-3">Estimated wait: about {{ (ahead + 1) * 4 }} minutes.</p>
+            <p id="position-text" class="fs-4 fw-semibold mb-1">
+              {% if position == 1 %}You're next!
+              {% else %}You are number {{ position }} of {{ in_line }} in line{% endif %}
+            </p>
+            <p id="wait-text" class="text-body-secondary mb-3">Estimated wait: about {{ position * 4 }} minutes.</p>
             {% endif %}
           </div>
 
           <ol id="steps" class="steps" {% if ticket.status not in STATUSES %}hidden{% endif %}>
             {% for s in STATUSES %}
-              <li data-step="{{ s }}" class="{{ 'done' if ticket.status in STATUSES and STATUSES.index(s) <= STATUSES.index(ticket.status) }}"
-                  {% if s == ticket.status %}aria-current="step"{% endif %}>{{ s }}</li>
+            <li data-step="{{ s }}"
+              class="{{ 'done' if ticket.status in STATUSES and STATUSES.index(s) <= STATUSES.index(ticket.status) }}"
+              {% if s==ticket.status %}aria-current="step" {% endif %}>{{ s }}</li>
             {% endfor %}
           </ol>
         </div>
@@ -48,7 +50,9 @@
         <h2 class="h6 mt-3">Your items</h2>
         <ul class="list-unstyled items">
           {% for line in ticket.items %}
-            <li class="d-flex justify-content-between"><span>{{ line.quantity }} × {{ line.menu_item.name }}</span> <span>{{ (line.quantity * line.unit_price)|peso }}</span></li>
+          <li class="d-flex justify-content-between"><span>{{ line.quantity }} × {{ line.menu_item.name }}</span>
+            <span>{{ (line.quantity * line.unit_price)|peso }}</span>
+          </li>
           {% endfor %}
         </ul>
         {% if ticket.note %}<p class="mb-1">Note: {{ ticket.note }}</p>{% endif %}
@@ -58,11 +62,11 @@
       </div>
 
       {% if ticket.status == 'received' %}
-        <div id="leave-box" class="card-footer bg-transparent">
-          <form method="post" action="{{ url_for('leave', ticket_id=ticket.id) }}">
-            <button type="submit" class="btn btn-outline-danger btn-sm">Leave the queue</button>
-          </form>
-        </div>
+      <div id="leave-box" class="card-footer bg-transparent">
+        <form method="post" action="{{ url_for('leave', ticket_id=ticket.id) }}">
+          <button type="submit" class="btn btn-outline-danger btn-sm">Leave the queue</button>
+        </form>
+      </div>
       {% endif %}
     </section>
 
@@ -75,8 +79,8 @@
 <script>
   const statusUrl = "{{ url_for('ticket_status', ticket_id=ticket.id) }}";
   const orderNo = {{ ticket.order_no }};
-  const STEPS = {{ STATUSES|tojson }};
-  const BADGES = {{ STATUS_BADGE|tojson }};
+  const STEPS = {{ STATUSES| tojson }};
+  const BADGES = {{ STATUS_BADGE| tojson }};
   const FINAL = ["picked up", "cancelled", "no-show"];
   let timer = null;
 
@@ -99,13 +103,12 @@
     } else if (data.status === "no-show") {
       box.append(el("p", "fs-5 mb-3", "This order was not collected. Ask at the counter if you are still here."));
     } else {
-      let sentence;
-      if (data.ahead === 0) sentence = "You're next!";
-      else if (data.ahead === 1) sentence = "1 person ahead of you";
-      else sentence = data.ahead + " people ahead of you";
+      const sentence = data.position === 1
+        ? "You're next!"
+        : "You are number " + data.position + " of " + data.in_line + " in line";
       const position = el("p", "fs-4 fw-semibold mb-1", sentence);
       position.id = "position-text";
-      const wait = el("p", "text-body-secondary mb-3", "Estimated wait: about " + data.wait_minutes + " minutes.");
+      const wait = el("p", "text-body-secondary mb-3", "Estimated wait: about " + (data.position * 4) + " minutes.");
       wait.id = "wait-text";
       box.append(position, wait);
     }

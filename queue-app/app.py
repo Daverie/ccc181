@@ -16,6 +16,8 @@ from sqlalchemy import func, tuple_
 from sqlalchemy.exc import IntegrityError
 
 from models import MarketNight, MenuItem, Order, OrderItem, db  # importing models also registers every table class
+from queries import waiting_list
+from queries import queue_position, waiting_list
 
 load_dotenv()
 
@@ -92,23 +94,6 @@ def get_or_create_night():
 
 def order_by_token(token):
     return db.session.scalar(db.select(Order).filter_by(submit_token=token))
-
-
-def people_ahead(order):
-    """Count orders tonight that are still waiting for the kitchen and arrived before this one.
-
-    Nothing is stored for this: the database counts it each time, so it is always right.
-    """
-    stmt = (
-        db.select(func.count())
-        .select_from(Order)
-        .where(
-            Order.night_id == order.night_id,
-            Order.status.in_(("received", "preparing")),
-            tuple_(Order.created_at, Order.id) < tuple_(order.created_at, order.id),
-        )
-    )
-    return db.session.scalar(stmt)
 
 
 PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
@@ -229,15 +214,16 @@ def join():
 
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
-    order = db.get_or_404(Order, ticket_id)  # a 404 page for an order that does not exist
-    return render_template("ticket.html", ticket=order, ahead=people_ahead(order))
+    t = db.get_or_404(Order, ticket_id)
+    position, in_line = queue_position(t.id)
+    return render_template("ticket.html", ticket=t, position=position, in_line=in_line)
 
 
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
-    order = db.get_or_404(Order, ticket_id)
-    ahead = people_ahead(order)
-    return {"status": order.status, "ahead": ahead, "wait_minutes": (ahead + 1) * 4}
+    t = db.get_or_404(Order, ticket_id)
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line}
 
 
 @app.post("/queue/<int:ticket_id>/leave")
@@ -273,14 +259,7 @@ TRANSITIONS = {
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    stmt = (
-        db.select(Order)
-        .where(Order.status.in_(("received", "preparing", "ready")))
-        .order_by(Order.created_at, Order.id)
-    )
-    if service_id:
-        stmt = stmt.where(Order.items.any(OrderItem.menu_item_id == service_id))
-    queue = db.session.scalars(stmt).all()
+    queue = waiting_list(service_id)  # one query: orders, their items and names together
 
     # ★ Still to cook: how many of each menu item are in orders that are not ready yet
     menu = all_menu_items()

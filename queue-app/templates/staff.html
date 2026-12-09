@@ -74,7 +74,7 @@
           <td>{{ t.customer_name }}</td>
           <td>
             <ul class="list-unstyled mb-0">
-              {% for line in t.items %}<li>{{ line.quantity }} × {{ line.menu_item.name }}</li>{% endfor %}
+              {% for line in t.lines %}<li>{{ line.quantity }} × {{ line.name }}</li>{% endfor %}
             </ul>
             {% if t.note %}<p class="order-note mb-0 mt-1">Note: {{ t.note }}</p>{% endif %}
           </td>
