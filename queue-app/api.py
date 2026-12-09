@@ -31,7 +31,7 @@ def problem(status, title, errors=None):
     return body, status
 
 
-@api.errorhandler(HTTPException)
+@api.errorhandler(404)
 def http_error(e):
     return problem(e.code, e.name)
 

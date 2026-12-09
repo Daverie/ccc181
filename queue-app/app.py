@@ -244,7 +244,9 @@ def leave(ticket_id):
 
 
 @app.errorhandler(404)
-def not_found(error):
+def not_found(e):
+    if request.path.startswith("/api/v1"):
+        return {"status": 404, "title": "Not Found"}, 404
     return render_template("404.html"), 404
 
 
