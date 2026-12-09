@@ -28,6 +28,9 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 db.init_app(app)
 migrate = Migrate(app, db)
 
+from api import api
+app.register_blueprint(api)
+
 # The order every ticket moves through, one tap at a time.
 STATUSES = ["received", "preparing", "ready", "picked up"]
 CANCELLED = "cancelled"  # set when the customer leaves the line, or staff cancel; not part of the flow above
